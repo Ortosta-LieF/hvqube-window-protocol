@@ -1,0 +1,26 @@
+{
+  "name": "HVqube: Window Protocol",
+  "short_name": "HVqube",
+  "description": "窗口协议：协议窗口就是安全区，也是唯一的取景口。拖、推、缩放窗口，在红区、绿区与漂移走廊之间闯关。",
+  "lang": "zh-CN",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f2efe8",
+  "theme_color": "#1c1e21",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

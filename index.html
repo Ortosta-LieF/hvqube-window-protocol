@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>HVqube: Window Protocol</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#1c1e21">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
 <style>
   :root{
     --paper:#f2efe8;
@@ -39,10 +43,13 @@
 
   body.is-outside{background:var(--paper-deep);}
 
-  /* 主页显示时隐藏 HUD / 缩略图 */
+  /* 主页 / 章节页显示时隐藏 HUD / 缩略图 */
   body.is-home .hud,
   body.is-home .minimap,
-  body.is-home .vignette{
+  body.is-home .vignette,
+  body.is-chapter .hud,
+  body.is-chapter .minimap,
+  body.is-chapter .vignette{
     opacity:0 !important;
     visibility:hidden !important;
   }
@@ -226,6 +233,25 @@
     background:var(--red);
     animation:hpFlash .74s ease-in-out infinite;
   }
+  .hud-time-row{
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:6px;
+    font-family:var(--mono);
+    font-size:10px;
+    letter-spacing:.05em;
+    color:var(--muted);
+    white-space:nowrap;
+  }
+  .ht-lab{font-size:8.5px;letter-spacing:.14em;color:var(--muted);}
+  .ht-val{
+    min-width:3ch;
+    color:var(--ink);
+    font-weight:800;
+    font-variant-numeric:tabular-nums;
+  }
+  .hud-time-row .ht-lab:not(:first-child){margin-left:4px;}
 
   /* ============ 极简按键提示（只有键名，放在 HUD 内） ============ */
   .key-legend{
@@ -236,6 +262,42 @@
     opacity:.8;
     white-space:nowrap;
   }
+
+  /* HUD 里返回章节页的小按钮（父级 HUD 不吃指针事件，它单独接管） */
+  .hud-chapter-btn{
+    pointer-events:auto;
+    margin-left:auto;
+    appearance:none;
+    -webkit-appearance:none;
+    padding:5px 10px;
+    border:1.5px solid var(--ink);
+    border-radius:9px;
+    background:var(--panel);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:11px;
+    font-weight:800;
+    letter-spacing:.06em;
+    line-height:1.2;
+    white-space:nowrap;
+    cursor:pointer;
+    box-shadow:0 2px 0 var(--ink);
+    transition:
+      transform .32s cubic-bezier(.34,1.8,.5,1),
+      box-shadow .18s ease,
+      background .15s ease;
+  }
+  .hud-chapter-btn:hover{
+    transform:translateY(-2px) scale(1.05);
+    box-shadow:0 4px 0 var(--ink);
+    background:#fffdf8;
+  }
+  .hud-chapter-btn:active{
+    transform:translateY(1px) scale(.95);
+    box-shadow:0 1px 0 var(--ink);
+    transition-duration:.07s;
+  }
+  .hud-chapter-btn:focus-visible{outline:3px solid var(--teal);outline-offset:3px;}
 
   /* ============ 告示牌文字 ============ */
   .sign-toast{
@@ -335,6 +397,8 @@
     border-radius:14px;
     background:var(--tan);
     box-shadow:0 6px 0 rgba(28,30,33,.14);
+  }
+  .home.show .home-cube{
     animation:
       springPop .68s cubic-bezier(.24,1.6,.42,1) both,
       cubeFloat 3.4s ease-in-out .9s infinite;
@@ -362,6 +426,8 @@
     text-indent:.1em;
     color:var(--ink);
     text-shadow:0 6px 0 rgba(28,30,33,.09);
+  }
+  .home.show .home-title{
     animation:
       springPop .74s cubic-bezier(.24,1.5,.42,1) .06s both,
       titleFloat 4.6s ease-in-out 1s infinite;
@@ -375,6 +441,8 @@
     text-indent:.42em;
     text-transform:uppercase;
     color:var(--muted);
+  }
+  .home.show .home-sub{
     animation:springPop .64s cubic-bezier(.24,1.55,.42,1) .2s both;
   }
   .home-actions{
@@ -383,6 +451,8 @@
     justify-content:center;
     gap:18px;
     margin-top:42px;
+  }
+  .home.show .home-actions{
     animation:springPop .68s cubic-bezier(.24,1.5,.42,1) .32s both;
   }
   .home-btn{
@@ -432,6 +502,8 @@
     letter-spacing:.2em;
     color:var(--muted);
     opacity:.8;
+  }
+  .home.show .home-foot{
     animation:springPop .62s cubic-bezier(.24,1.5,.42,1) .44s both;
   }
 
@@ -592,6 +664,470 @@
     transform:rotate(45deg);
   }
 
+  /* ============ 章节页（第一章节 · 选关） ============ */
+  .chapter{
+    position:fixed;
+    inset:0;
+    z-index:70;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding:18px 22px 22px;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
+    scrollbar-color:rgba(28,30,33,.28) transparent;
+    background:radial-gradient(circle at 50% 30%, rgba(251,248,242,.92), rgba(242,239,232,.72) 56%, rgba(233,228,218,.9));
+    opacity:0;
+    visibility:hidden;
+    pointer-events:none;
+    transition:opacity .2s ease, visibility .2s ease;
+  }
+  .chapter.show{
+    opacity:1;
+    visibility:visible;
+    pointer-events:auto;
+  }
+  .chapter-inner{
+    width:min(1060px,100%);
+    margin:auto;
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    gap:16px;
+  }
+  .chapter::-webkit-scrollbar{width:8px;}
+  .chapter::-webkit-scrollbar-thumb{background:rgba(28,30,33,.24);border-radius:999px;}
+  .chapter::-webkit-scrollbar-track{background:transparent;}
+  .chapter-head{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    text-align:center;
+  }
+  .chapter-top{
+    position:relative;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+    min-height:36px;
+    margin-bottom:6px;
+  }
+  .chapter-home-btn{
+    position:absolute;
+    left:0;
+    top:0;
+    appearance:none;
+    -webkit-appearance:none;
+    padding:8px 14px;
+    border:2px solid var(--ink);
+    border-radius:11px;
+    background:var(--panel);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:12px;
+    font-weight:800;
+    letter-spacing:.08em;
+    cursor:pointer;
+    box-shadow:0 3px 0 var(--ink);
+    transition:
+      transform .32s cubic-bezier(.34,1.8,.5,1),
+      box-shadow .18s ease,
+      background .15s ease;
+  }
+  .chapter-home-btn:hover{
+    transform:translateY(-2px) scale(1.05);
+    box-shadow:0 5px 0 var(--ink);
+    background:#fffdf8;
+  }
+  .chapter-home-btn:active{
+    transform:translateY(2px) scale(.95);
+    box-shadow:0 1px 0 var(--ink);
+    transition-duration:.07s;
+  }
+  .chapter-home-btn:focus-visible{outline:3px solid var(--teal);outline-offset:3px;}
+  .chapter-kicker{
+    font-family:var(--mono);
+    font-size:10px;
+    font-weight:700;
+    letter-spacing:.28em;
+    text-indent:.28em;
+    color:var(--muted);
+  }
+  .chapter-title{
+    margin:8px 0 0;
+    font-family:"SimHei","Heiti SC","STHeiti","Microsoft YaHei","PingFang SC",var(--sans);
+    font-weight:900;
+    font-size:clamp(36px,4.9vw,60px);
+    line-height:1.08;
+    letter-spacing:.12em;
+    text-indent:.12em;
+    color:var(--ink);
+    text-shadow:0 5px 0 rgba(28,30,33,.09);
+  }
+  .chapter-sub{
+    margin-top:10px;
+    font-family:var(--mono);
+    font-size:clamp(10px,1.15vw,12px);
+    font-weight:700;
+    letter-spacing:.32em;
+    text-indent:.32em;
+    color:var(--muted);
+  }
+  .chapter-lead{
+    margin:10px 0 0;
+    max-width:600px;
+    font-size:13px;
+    line-height:1.75;
+    color:#4d4942;
+  }
+  .chapter-progress{
+    display:inline-flex;
+    align-items:center;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:10px;
+    margin-top:10px;
+    font-family:var(--mono);
+    font-size:10.5px;
+    font-weight:700;
+    letter-spacing:.12em;
+    color:var(--muted);
+  }
+  .chapter-progress strong{color:var(--ink);}
+  .chapter-badge{
+    display:none;
+    align-items:center;
+    padding:5px 12px;
+    border:2px solid var(--teal);
+    border-radius:999px;
+    background:rgba(44,140,125,.1);
+    color:var(--teal);
+    font-family:var(--sans);
+    font-size:11px;
+    font-weight:800;
+    letter-spacing:.12em;
+  }
+  .chapter.play .chapter-badge.is-on{
+    display:inline-flex;
+    animation:springPop .66s cubic-bezier(.24,1.65,.42,1) .46s both;
+  }
+  .chapter-unlock{
+    display:none;
+    align-items:center;
+    appearance:none;
+    -webkit-appearance:none;
+    padding:5px 12px;
+    border:2px solid var(--green);
+    border-radius:999px;
+    background:rgba(63,157,90,.12);
+    color:var(--green-deep);
+    font-family:var(--sans);
+    font-size:11px;
+    font-weight:800;
+    letter-spacing:.1em;
+    cursor:pointer;
+    transition:transform .32s cubic-bezier(.34,1.8,.5,1), background .15s ease, box-shadow .18s ease;
+  }
+  .chapter-unlock:hover{
+    transform:translateY(-2px) scale(1.05);
+    background:rgba(63,157,90,.2);
+    box-shadow:0 3px 0 rgba(43,110,60,.28);
+  }
+  .chapter-unlock:active{transform:translateY(1px) scale(.95);transition-duration:.07s;}
+  .chapter-unlock:focus-visible{outline:3px solid var(--teal);outline-offset:3px;}
+  .chapter.play .chapter-unlock.is-on{
+    display:inline-flex;
+    animation:springPop .66s cubic-bezier(.24,1.65,.42,1) .56s both;
+  }
+
+  [hidden]{display:none !important;}
+
+  .chapter-tabs{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  .chapter-tab{
+    appearance:none;
+    -webkit-appearance:none;
+    padding:8px 18px;
+    border:2px solid var(--ink);
+    border-radius:999px;
+    background:var(--panel);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:12.5px;
+    font-weight:800;
+    letter-spacing:.08em;
+    line-height:1.2;
+    cursor:pointer;
+    box-shadow:0 3px 0 var(--ink);
+    transition:
+      transform .32s cubic-bezier(.34,1.8,.5,1),
+      box-shadow .18s ease,
+      background .15s ease,
+      color .15s ease;
+  }
+  .chapter-tab:hover{
+    transform:translateY(-3px) scale(1.04);
+    box-shadow:0 6px 0 var(--ink);
+    background:#fffdf8;
+  }
+  .chapter-tab:active{
+    transform:translateY(2px) scale(.96);
+    box-shadow:0 1px 0 var(--ink);
+    transition-duration:.07s;
+  }
+  .chapter-tab:focus-visible{outline:3px solid var(--teal);outline-offset:3px;}
+  .chapter-tab.is-active{
+    background:var(--ink);
+    color:#fbf8f2;
+    box-shadow:0 3px 0 rgba(28,30,33,.38);
+  }
+  .chapter-tab.is-active:hover{background:#2b2f34;box-shadow:0 6px 0 rgba(28,30,33,.38);}
+  .chapter-tab.is-locked{
+    border-style:dashed;
+    border-color:rgba(28,30,33,.45);
+    color:var(--muted);
+    box-shadow:0 3px 0 rgba(28,30,33,.16);
+  }
+  .chapter-tab.is-locked.is-active{
+    border-style:solid;
+    border-color:var(--ink);
+    background:rgba(28,30,33,.08);
+    color:var(--ink);
+    box-shadow:0 3px 0 rgba(28,30,33,.2);
+  }
+
+  .level-grid{
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:16px;
+  }
+  .level-card{
+    appearance:none;
+    -webkit-appearance:none;
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    min-height:112px;
+    padding:13px 15px 11px;
+    border:2px solid var(--ink);
+    border-radius:16px;
+    background:var(--panel);
+    color:var(--ink);
+    text-align:left;
+    cursor:pointer;
+    box-shadow:0 5px 0 var(--ink);
+    transition:
+      transform .36s cubic-bezier(.34,1.8,.5,1),
+      box-shadow .22s ease,
+      background .16s ease;
+  }
+  .level-card:hover{
+    transform:translateY(-5px) scale(1.035);
+    box-shadow:0 10px 0 var(--ink);
+    background:#fffdf8;
+  }
+  .level-card:active{
+    transform:translateY(3px) scale(.96);
+    box-shadow:0 2px 0 var(--ink);
+    transition-duration:.08s;
+  }
+  .level-card:focus-visible{outline:3px solid var(--teal);outline-offset:4px;}
+  .lc-top{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    margin-bottom:8px;
+  }
+  .lc-num{
+    font-family:var(--mono);
+    font-size:25px;
+    font-weight:800;
+    line-height:1;
+    letter-spacing:.02em;
+  }
+  .level-card.is-final .lc-num{color:var(--teal);}
+  .lc-state{
+    padding:2px 7px;
+    border:1px solid rgba(28,30,33,.18);
+    border-radius:999px;
+    font-family:var(--mono);
+    font-size:9px;
+    font-weight:700;
+    letter-spacing:.06em;
+    line-height:1.5;
+    color:var(--muted);
+    white-space:nowrap;
+  }
+  .level-card.is-cleared .lc-state{
+    border-color:rgba(63,157,90,.5);
+    background:rgba(63,157,90,.1);
+    color:var(--green-deep);
+  }
+  .lc-name{
+    font-size:18px;
+    font-weight:800;
+    letter-spacing:.06em;
+    line-height:1.3;
+  }
+  .lc-go{
+    margin-top:auto;
+    padding-top:9px;
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-family:var(--mono);
+    font-size:10px;
+    font-weight:700;
+    letter-spacing:.14em;
+    color:var(--muted);
+    transition:color .16s ease, transform .3s cubic-bezier(.34,1.8,.5,1);
+  }
+  .level-card:hover .lc-go{color:var(--teal);transform:translateX(3px);}
+  .level-card.is-high .lc-go{color:var(--green-deep);}
+  .level-card.is-low .lc-go{color:var(--red-deep);}
+  .level-card.is-ghost{
+    border-style:dashed;
+    border-color:rgba(28,30,33,.35);
+    background:rgba(251,248,242,.45);
+    box-shadow:none;
+    cursor:default;
+    pointer-events:none;
+    opacity:.8;
+  }
+  .level-card.is-ghost .lc-num{color:var(--muted);}
+  .level-card.is-ghost .lc-name{color:var(--muted);}
+  .level-grid.is-single{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    width:100%;
+    max-width:640px;
+    margin:0 auto;
+  }
+  .chapter-next{
+    align-self:center;
+    padding:8px 16px;
+    border:1.5px dashed rgba(28,30,33,.26);
+    border-radius:999px;
+    background:rgba(251,248,242,.42);
+    font-family:var(--mono);
+    font-size:9.5px;
+    font-weight:700;
+    letter-spacing:.18em;
+    color:var(--muted);
+    text-align:center;
+  }
+
+  /* 第二章节未解锁时的锁屏卡片 */
+  .chapter-lock{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:12px;
+    padding:24px 22px 22px;
+    border:2px dashed rgba(28,30,33,.4);
+    border-radius:22px;
+    background:rgba(251,248,242,.76);
+    text-align:center;
+  }
+  .lock-kicker{
+    font-family:var(--mono);
+    font-size:9.5px;
+    font-weight:700;
+    letter-spacing:.24em;
+    color:var(--muted);
+  }
+  .lock-title{
+    margin:0;
+    font-family:"SimHei","Heiti SC","STHeiti","Microsoft YaHei","PingFang SC",var(--sans);
+    font-size:24px;
+    font-weight:900;
+    letter-spacing:.08em;
+  }
+  .lock-desc{
+    margin:0;
+    max-width:640px;
+    font-size:13px;
+    line-height:1.8;
+    color:#4d4942;
+  }
+  .lock-desc strong{color:var(--ink);}
+  .lock-scores{
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:8px;
+    width:100%;
+    max-width:760px;
+    margin-top:2px;
+  }
+  .lock-score{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:6px;
+    padding:7px 10px;
+    border:1px solid rgba(28,30,33,.14);
+    border-radius:10px;
+    background:var(--panel);
+    font-family:var(--mono);
+    font-size:10px;
+    color:var(--muted);
+    white-space:nowrap;
+  }
+  .lock-score b{font-size:11.5px;color:var(--ink);font-variant-numeric:tabular-nums;}
+  .lock-score.is-ok{border-color:rgba(63,157,90,.5);background:rgba(63,157,90,.1);color:var(--green-deep);}
+  .lock-score.is-ok b{color:var(--green-deep);}
+  .lock-score.is-miss b{color:var(--red-deep);}
+  .lock-back{
+    appearance:none;
+    -webkit-appearance:none;
+    margin-top:4px;
+    padding:9px 18px;
+    border:2px solid var(--ink);
+    border-radius:12px;
+    background:var(--ink);
+    color:#fbf8f2;
+    font-family:var(--sans);
+    font-size:12.5px;
+    font-weight:800;
+    letter-spacing:.08em;
+    cursor:pointer;
+    box-shadow:0 3px 0 rgba(28,30,33,.35);
+    transition:
+      transform .34s cubic-bezier(.34,1.8,.5,1),
+      box-shadow .2s ease,
+      background .15s ease;
+  }
+  .lock-back:hover{transform:translateY(-3px) scale(1.04);box-shadow:0 6px 0 rgba(28,30,33,.35);}
+  .lock-back:active{transform:translateY(2px) scale(.96);box-shadow:0 1px 0 rgba(28,30,33,.35);transition-duration:.08s;}
+  .lock-back:focus-visible{outline:3px solid var(--teal);outline-offset:3px;}
+
+  /* 章节页 Q 弹入场：每次显示 / 切页都重新播放（由 .play 控制） */
+  .chapter.play .chapter-kicker{animation:springPop .56s cubic-bezier(.24,1.55,.42,1) .02s both;}
+  .chapter.play .chapter-title{animation:springPop .7s cubic-bezier(.24,1.5,.42,1) .08s both;}
+  .chapter.play .chapter-sub{animation:springPop .62s cubic-bezier(.24,1.55,.42,1) .18s both;}
+  .chapter.play .chapter-lead{animation:popSoft .56s cubic-bezier(.24,1.55,.42,1) .24s both;}
+  .chapter.play .chapter-progress{animation:popSoft .52s cubic-bezier(.24,1.55,.42,1) .3s both;}
+  .chapter.play .chapter-home-btn{animation:springPop .56s cubic-bezier(.24,1.6,.42,1) .12s both;}
+  .chapter.play .chapter-tabs{animation:popSoft .5s cubic-bezier(.24,1.55,.42,1) .34s both;}
+  .chapter.play .level-card{
+    animation:popSoft .54s cubic-bezier(.24,1.6,.42,1) both;
+    animation-delay:calc(.4s + var(--i,0) * .055s);
+  }
+  .chapter.play .chapter-next{
+    animation:popSoft .52s cubic-bezier(.24,1.55,.42,1) .74s both;
+  }
+  .chapter.play .chapter-lock{
+    animation:popSoft .56s cubic-bezier(.24,1.55,.42,1) .4s both;
+  }
+
   /* ============ 结算 / 死亡 / 窗口过小 卡片 ============ */
   .overlay{
     position:fixed;
@@ -611,6 +1147,9 @@
     opacity:1;
     visibility:visible;
     pointer-events:auto;
+  }
+  .overlay.show .overlay-card{
+    animation:springPop .5s cubic-bezier(.24,1.45,.42,1) both;
   }
   .overlay-card{
     width:min(420px,100%);
@@ -642,7 +1181,8 @@
     margin:0 0 20px;
     color:#4d4942;
     font-size:13px;
-    line-height:1.65;
+    line-height:1.75;
+    white-space:pre-line;
   }
   .overlay p:empty{display:none;}
   .ov-actions{
@@ -742,6 +1282,9 @@
   @media (max-width:640px) and (max-height:480px){
     .minimap{top:72px;}
   }
+  @media (max-width:900px){
+    .level-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+  }
   @media (max-width:760px){
     .home-actions{gap:12px;margin-top:32px;}
     .home-btn{padding:13px 26px;font-size:14.5px;}
@@ -750,6 +1293,30 @@
     .rules-list li{grid-template-columns:1fr;gap:2px;font-size:12.5px;}
     .rules-title{font-size:23px;}
     .rules-back{padding:8px 14px;font-size:12px;}
+    .chapter{padding:14px 14px 20px;}
+    .chapter-inner{gap:16px;}
+    .chapter-top{justify-content:flex-start;gap:12px;}
+    .chapter-home-btn{position:static;}
+    .chapter-kicker{text-align:left;}
+    .chapter-lead{font-size:12.5px;margin-top:10px;}
+    .chapter-home-btn{padding:6px 10px;font-size:11px;}
+    .level-grid{gap:11px;}
+    .level-card{min-height:108px;padding:12px 12px 11px;border-radius:14px;box-shadow:0 4px 0 var(--ink);}
+    .level-card:hover{box-shadow:0 7px 0 var(--ink);}
+    .level-card:active{box-shadow:0 2px 0 var(--ink);}
+    .lc-top{margin-bottom:9px;}
+    .lc-num{font-size:21px;}
+    .lc-name{font-size:15.5px;}
+    .lc-go{padding-top:9px;font-size:9px;}
+    .lc-state{font-size:8.5px;padding:1px 6px;}
+    .chapter-next{font-size:8.5px;letter-spacing:.12em;padding:8px 14px;}
+    .chapter-tab{padding:7px 13px;font-size:11.5px;}
+    .chapter-lock{padding:18px 14px 16px;border-radius:18px;gap:10px;}
+    .lock-title{font-size:20px;}
+    .lock-desc{font-size:12px;}
+    .lock-scores{grid-template-columns:repeat(2,minmax(0,1fr));}
+    .lock-back{padding:8px 14px;font-size:11.5px;}
+    .level-grid.is-single{grid-template-columns:repeat(2,minmax(0,1fr));max-width:none;}
   }
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{
@@ -771,9 +1338,10 @@
       <div class="brand-title">HVQUBE</div>
       <div class="brand-sub">WINDOW PROTOCOL</div>
     </div>
+    <button type="button" class="hud-chapter-btn" id="hudChapter" title="返回章节页选关">← 章节</button>
   </div>
   <div class="level-row">
-    <span class="level-tag" id="levelTag">01 / 08</span>
+    <span class="level-tag" id="levelTag">01 / 09</span>
     <span class="level-name" id="levelName">窗口之内</span>
     <span class="state-chip"><span class="state-dot" aria-hidden="true"></span><span id="stateText">窗口内 · 安全</span></span>
   </div>
@@ -783,6 +1351,11 @@
       <div class="hp-fill" id="hpFill"></div>
     </div>
     <span class="hp-text" id="hpText">100</span>
+  </div>
+  <div class="hud-time-row">
+    <span class="ht-lab">TIME</span><span class="ht-val" id="timeText">0.0s</span>
+    <span class="ht-lab">BEST</span><span class="ht-val" id="bestText">--</span>
+    <span class="ht-lab">PAR</span><span class="ht-val" id="parText">--</span>
   </div>
   <div class="key-legend" aria-hidden="true">A/D 移动 · SPACE 跳 · R 重开 · F 最大 / G 还原</div>
 </header>
@@ -839,6 +1412,8 @@
             <li style="--i:5"><span class="keys"><kbd>F</kbd></span><span>窗口最大化：铺满整块屏幕</span></li>
             <li style="--i:6"><span class="keys"><kbd>G</kbd></span><span>退出最大化：恢复原来的窗口，并自动保证主角仍在窗口内</span></li>
             <li style="--i:7"><span class="keys"><kbd>Enter</kbd> / <kbd>空格</kbd></span><span>确认弹层里的按钮</span></li>
+            <li style="--i:8"><span class="keys">点击左上角 <kbd>← 章节</kbd></span><span>关卡中随时返回第一章节选关页</span></li>
+            <li style="--i:9"><span class="keys"><kbd>Esc</kbd></span><span>章节页返回主页；规则页关闭规则</span></li>
           </ul>
         </div>
         <div class="rules-section">
@@ -853,6 +1428,10 @@
             <li style="--i:6">窗口越大罩得越多，也越容易罩住红区；窗口越小越灵活，但主角容易跑到窗口外。</li>
             <li style="--i:7">走到窗口外后主角不可见，右上角出现缩略图定位；踩在窗口外的绿区时，缩略图会额外显示平台。</li>
             <li style="--i:8">每关开始前需要把浏览器窗口最大化，游戏会自动开始；按 R 可随时重开本关。</li>
+            <li style="--i:9">第一章节共 8 关，可自由选关；通关第八关后回到章节页。通关第九关（第二章节）同样回到章节页。</li>
+            <li style="--i:10">每关左上角有计时器；通关时按剩余血量（70%）和用时（30%）综合评分（满分 100）：剩余血量达到 90 即拿满 70 分血量分（部分关卡必经路线会消耗少量血量，评级已放宽），低于 90 时按 剩余血量 ÷ 90 × 70 递减；时间分在标准时间内拿满 30，超时后按 1.5 倍标准时间的区间线性递减到 0。</li>
+            <li style="--i:11">每关只记录历史最高分；第一章节 8 关最高分全部达到 90 分（含）及以上，即可解锁第二章节。</li>
+            <li style="--i:12">第九关 · 层叠高塔：八层阶梯左右折返向上攀升，每层中台与层台都立着红柱，满跳会撞红、要收力或跳过。从塔底红圈起点出发爬到塔顶，再向左走过断桥从最左端跳进竖井，落回两根竖向平台之间的塔底绿区；把协议窗口向下拖，罩住自己与终点即可通关。</li>
           </ul>
         </div>
       </div>
@@ -860,6 +1439,39 @@
   </section>
 </div>
 
+<section class="chapter" id="chapter" aria-hidden="true" aria-label="章节选关">
+  <div class="chapter-inner">
+    <header class="chapter-head">
+      <div class="chapter-top">
+        <button type="button" class="chapter-home-btn" id="chapterHome">← 主页</button>
+        <span class="chapter-kicker" id="chapterKicker">CHAPTER 01 · WINDOW PROTOCOL</span>
+      </div>
+      <h2 class="chapter-title" id="chapterTitle">第一章节</h2>
+      <div class="chapter-sub" id="chapterSub">FIRST CHAPTER · 8 LEVELS</div>
+      <p class="chapter-lead" id="chapterLead">从窗口之内出发，穿过红区、绿区与漂移走廊。选一关开始——协议窗口既是你的安全区，也是你看世界的唯一取景口。</p>
+      <div class="chapter-progress">
+        <span id="chapterProgress">已通关 0 / 8</span>
+        <span class="chapter-badge" id="chapterBadge">第一章 通关</span>
+        <button type="button" class="chapter-unlock" id="chapterUnlockBadge">第二章 已解锁 →</button>
+      </div>
+    </header>
+    <nav class="chapter-tabs" id="chapterTabs" role="tablist" aria-label="章节切换">
+      <button type="button" class="chapter-tab is-active" id="tabChapter1" role="tab" aria-selected="true">第一章 · 8 关</button>
+      <button type="button" class="chapter-tab is-locked" id="tabChapter2" role="tab" aria-selected="false">第二章 · 未解锁</button>
+    </nav>
+    <div class="level-grid" id="levelGrid" role="group" aria-label="关卡列表"></div>
+    <div class="chapter-next" id="chapterNext" aria-hidden="true">CHAPTER 02 · 90 分达标后解锁</div>
+    <div class="chapter-lock" id="chapterLock" hidden>
+      <div class="lock-kicker">LOCKED · CHAPTER 02</div>
+      <h3 class="lock-title">第二章节尚未解锁</h3>
+      <p class="lock-desc">第一章节每一关的最高分都达到 <strong>90 分</strong>（满分 100）即可解锁第二章节。<br>评分由通关时的剩余血量（占 70%，剩余 90 即拿满）和用时（占 30%）共同决定——越快、越少受伤，分数越高。</p>
+      <div class="lock-scores" id="lockScores"></div>
+      <button type="button" class="lock-back" id="lockBack">回到第一章冲刺 90 分</button>
+    </div>
+  </div>
+</section>
+
+<script src="./assets/levels/level9.js"></script>
 <script>
 (() => {
   'use strict';
@@ -879,6 +1491,9 @@
   const hpFill = document.getElementById('hpFill');
   const hpTrack = document.getElementById('hpTrack');
   const hpText = document.getElementById('hpText');
+  const timeText = document.getElementById('timeText');
+  const bestText = document.getElementById('bestText');
+  const parText = document.getElementById('parText');
   const levelTag = document.getElementById('levelTag');
   const levelName = document.getElementById('levelName');
   const stateText = document.getElementById('stateText');
@@ -897,6 +1512,25 @@
   const homeRules = document.getElementById('homeRules');
   const rulesPanel = document.getElementById('rulesPanel');
   const rulesBack = document.getElementById('rulesBack');
+
+  const chapterEl = document.getElementById('chapter');
+  const chapterHome = document.getElementById('chapterHome');
+  const chapterKicker = document.getElementById('chapterKicker');
+  const chapterTitleEl = document.getElementById('chapterTitle');
+  const chapterSub = document.getElementById('chapterSub');
+  const chapterLead = document.getElementById('chapterLead');
+  const chapterProgress = document.getElementById('chapterProgress');
+  const chapterBadge = document.getElementById('chapterBadge');
+  const chapterUnlockBadge = document.getElementById('chapterUnlockBadge');
+  const chapterTabs = document.getElementById('chapterTabs');
+  const tabChapter1 = document.getElementById('tabChapter1');
+  const tabChapter2 = document.getElementById('tabChapter2');
+  const levelGrid = document.getElementById('levelGrid');
+  const chapterNext = document.getElementById('chapterNext');
+  const chapterLock = document.getElementById('chapterLock');
+  const lockScores = document.getElementById('lockScores');
+  const lockBack = document.getElementById('lockBack');
+  const hudChapter = document.getElementById('hudChapter');
 
   // 每关开始前必须最大化窗口：最大化后才开始，保证每关的地图生成尺寸完全一致。
   // 检测方式：浏览器窗口外框达到屏幕可用区域大小（容差 2px，覆盖各系统边框差异）。
@@ -945,12 +1579,50 @@
     '折返阶梯',
     '深井回环',
     '锯齿协议',
-    '终局回路'
+    '终局回路',
+    '层叠高塔'
   ];
   const LEVEL_META = LEVEL_NAMES.map((name, i) => ({
     tag: String(i + 1).padStart(2, '0') + ' / ' + String(LEVEL_NAMES.length).padStart(2, '0'),
     name
   }));
+
+  // 每关的“标准时间”（秒）：时间内拿满时间分，超出后扣分
+  // 第一关 30s；第二至第六关 70s；第七、八关 90s；第九关 120s
+  const LEVEL_PARS = [30, 70, 70, 70, 70, 70, 90, 90, 120];
+  const PASS_SCORE = 90;            // 第一章每关达到该分数才计入第二章解锁
+  const HP_WEIGHT = 0.7;            // 血量占 70 分（满分 100）
+  const HP_FULL_AT = 90;            // 剩余血量达到 90 即拿满血量分：部分关卡必经路线会消耗少量血量，评级放宽一档
+  const TIME_WEIGHT = 0.3;          // 时间占 30 分（满分 100）
+  const SCORE_TIME_GRACE = 1.5;     // 超出标准时间后，按 1.5 × 标准时间的区间线性扣到 0
+  const CHAPTER1_COUNT = 8;         // 第一章节 8 关；第 9 关起为第二章节
+
+  const CHAPTERS = [
+    {
+      id: 1,
+      kicker: 'CHAPTER 01 · WINDOW PROTOCOL',
+      title: '第一章节',
+      sub: 'FIRST CHAPTER · 8 LEVELS',
+      lead: '从窗口之内出发，穿过红区、绿区与漂移走廊。选一关开始——协议窗口既是你的安全区，也是你看世界的唯一取景口。',
+      from: 0, to: 7,
+      tab: '第一章 · 8 关',
+      nextText: 'CHAPTER 02 · 第一章 8 关 90 分后解锁'
+    },
+    {
+      id: 2,
+      kicker: 'CHAPTER 02 · TOWER PROTOCOL',
+      title: '第二章节',
+      sub: 'SECOND CHAPTER · 8-FLOOR TOWER',
+      lead: '层层攀升，每层都难。从塔底红圈起点出发，沿阶梯与断续红柱爬上八层高塔，再从塔顶向左走过断桥跳进竖井，落回两根竖向平台之间的塔底绿区终点。',
+      from: 8, to: 8,
+      tab: '第二章 · 高塔',
+      nextText: 'CHAPTER 02 · 更多关卡筹备中'
+    }
+  ];
+
+  function chapterOfLevel(index) {
+    return index >= CHAPTER1_COUNT ? CHAPTERS[1] : CHAPTERS[0];
+  }
 
   const DEATH_DESC = {
     red: '红区只在你位于窗口内时造成伤害。',
@@ -973,10 +1645,19 @@
   let cssW = 1, cssH = 1, dpr = 1;       // 视口像素尺寸与像素比
   let mmW = 1, mmH = 1, mmDpr = 1;
 
-  let state = 'menu';                    // menu | playing | dead | clear | waiting
+  let state = 'menu';                    // menu | chapter | playing | dead | clear | waiting
   let waitKind = null;                   // load | resume
   let pendingLevel = null;
-  let overlayAction = null;              // next | retry | null
+  let overlayAction = null;              // next | retry | chapter | null
+  let activeChapter = 1;                 // 章节页当前查看的章节：1 | 2
+
+  // 第一章节通关记录（只用于选关卡片上的“已通关”标记，不影响自由选关）
+  const CLEARED_STORAGE_KEY = 'hvqube-chapter1-cleared';
+  let clearedLevels = loadClearedLevels();
+  // 每关历史最高评分：{ [levelIndex]: { score, hp, time } }
+  const SCORE_STORAGE_KEY = 'hvqube-level-scores';
+  let bestScores = loadBestScores();
+  let levelTime = 0;                     // 本次尝试已用时（秒），仅在 state === 'playing' 时累加
 
   let level = null;                      // 当前关卡（设计坐标）
   let levelIndex = 0;
@@ -1009,6 +1690,9 @@
   let uiHpPctCache = -1;
   let uiHpCache = -1;
   let uiLowCache = null;
+  let uiTimeCache = -1;
+  let uiBestCache = -2;
+  let uiParCache = -1;
 
   const pressed = new Set();
   let lastT = 0;
@@ -1525,6 +2209,150 @@
     });
   }
 
+  /* ---------- 第九关（第二章节）：层叠高塔 ----------
+     - 关卡数据来自 ./assets/levels/level9.js（window.HVQUBE_LEVEL_9）；
+       本地缺失时用内置的 fallbackTowerData() 兜底
+     - 8 层塔：每层抬升 192，三块平台阶梯式上升（A 低 +128 / B 中 +64 / 层台 +192），
+       奇数层自左向右、偶数层自右向左，左右折返
+     - 每层 B 中台一块红柱、层台中间一块红柱：满跳落点被红柱卡住，要收力落 / 跳过红柱
+     - 塔底两侧各立一根高竖向平台（原大红墙位置），塔顶桥 T3 左缘跳下落入塔底绿区
+     */
+  function normalizeTowerData(src) {
+    if (!src || typeof src !== 'object') return null;
+    const num = (v) => typeof v === 'number' && isFinite(v);
+    if (!num(src.worldW) || !num(src.worldH)) return null;
+    const start = src.start, goal = src.goal;
+    if (!start || !num(start.x) || !num(start.y)) return null;
+    if (!goal || !num(goal.x) || !num(goal.y) || !num(goal.w) || !num(goal.h)) return null;
+    if (!Array.isArray(src.platforms) || !src.platforms.length) return null;
+    const platforms = [];
+    for (const p of src.platforms) {
+      if (!p || !num(p.x) || !num(p.y) || !num(p.w) || !num(p.h)) continue;
+      platforms.push(mkP(p.x, p.y, p.w, p.h, p.kind || 'ledge'));
+    }
+    if (!platforms.length) return null;
+    const toGroups = (arr) => {
+      const out = [];
+      if (!Array.isArray(arr)) return out;
+      for (const g of arr) {
+        const list = Array.isArray(g) ? g : (g && Array.isArray(g.rects) ? g.rects : null);
+        if (!list) continue;
+        const ok = list.filter((r) => r && num(r.x) && num(r.y) && num(r.w) && num(r.h));
+        if (!ok.length) continue;
+        out.push({ rects: ok.map((r) => ({ x: r.x, y: r.y, w: r.w, h: r.h })) });
+      }
+      return out;
+    };
+    const redGroups = toGroups(src.redGroups);
+    const greenGroups = toGroups(src.greenGroups);
+    const hints = Array.isArray(src.hints)
+      ? src.hints.filter((t) => typeof t === 'string' && t.trim()).map((t) => t.trim()).slice(0, 1)
+      : [];
+    const signs = [];
+    if (Array.isArray(src.signs)) {
+      for (const sg of src.signs) {
+        if (sg && num(sg.x) && num(sg.y) && typeof sg.text === 'string' && sg.text.trim()) {
+          signs.push({ x: sg.x, y: sg.y, w: sg.w || 22, h: sg.h || 28, text: sg.text.trim() });
+        }
+      }
+    }
+    if (!signs.length && hints.length) {
+      signs.push({ x: Math.round(start.x + 4), y: Math.round(start.y + PH - 28), w: 22, h: 28, text: hints[0] });
+    }
+    const tw = (src.tower && typeof src.tower === 'object' && Array.isArray(src.tower.floors)) ? src.tower : null;
+    const tower = tw ? {
+      floors: tw.floors.slice(),
+      topY: num(tw.topY) ? tw.topY : 0,
+      shaftX: num(tw.shaftX) ? tw.shaftX : 0,
+      groundTop: num(tw.groundTop) ? tw.groundTop : 0,
+      wallX: num(tw.wallX) ? tw.wallX : 0,
+      wallTop: num(tw.wallTop) ? tw.wallTop : 0
+    } : null;
+    return {
+      name: typeof src.name === 'string' && src.name.trim() ? src.name.trim() : '',
+      worldW: src.worldW, worldH: src.worldH,
+      start: { x: start.x, y: start.y },
+      goal: { x: goal.x, y: goal.y, w: goal.w, h: goal.h },
+      platforms, redGroups, greenGroups, hints, signs, tower,
+      win: (src.win && num(src.win.x) && num(src.win.y)) ? { x: src.win.x, y: src.win.y } : null,
+      startFrame: (src.startFrame && num(src.startFrame.w) && num(src.startFrame.h)) ? { w: src.startFrame.w, h: src.startFrame.h } : null,
+      killXMin: num(src.killXMin) ? src.killXMin : null,
+      external: true
+    };
+  }
+
+  /** 内置兜底：assets/levels/level9.js 缺失或不可用时仍能正常玩第九关 */
+  function fallbackTowerData() {
+    const worldW = 1600, groundTop = 3520, groundX = -560;
+    const platforms = [mkP(groundX, groundTop, worldW - groundX, 96, 'ground')];
+    const redGroups = [], greenGroups = [];
+    const FLOORS = 8, RISE = 192;
+    const ODD  = { A: [580, 170], B: [800, 170], D: [1010, 270] };
+    const EVEN = { A: [1320, 170], B: [1100, 170], D: [790, 270] };
+    const floors = [];
+    for (let f = 1; f <= FLOORS; f++) {
+      const y = groundTop - RISE * f;
+      floors.push(y);
+      const L = (f % 2 === 1) ? ODD : EVEN;
+      platforms.push(mkP(L.A[0], y + 128, L.A[1], 16, 'stone'));
+      platforms.push(mkP(L.B[0], y + 64, L.B[1], 16, 'stone'));
+      platforms.push(mkP(L.D[0], y, L.D[1], 18, 'deck'));
+      if (f % 2 === 1) {
+        greenGroups.push(mkG([[1194, y - 34, 68, 34]]));
+        redGroups.push(mkR([[938, y + 24, 36, 40], [1130, y - 44, 44, 44]]));
+      } else {
+        greenGroups.push(mkG([[808, y - 34, 68, 34]]));
+        redGroups.push(mkR([[1100, y + 24, 36, 40], [896, y - 44, 44, 44]]));
+      }
+    }
+    redGroups.push(mkR([[760, groundTop - 34, 44, 34], [826, groundTop - 30, 30, 30], [940, groundTop - 36, 40, 36]]));
+    const topY = groundTop - RISE * FLOORS;
+    const T = [[600, 170], [390, 170], [190, 170]];
+    for (const [tx, tw] of T) platforms.push(mkP(tx, topY, tw, 18, 'deck'));
+    greenGroups.push(mkG([[196, topY - 34, 60, 34]]));
+    redGroups.push(mkR([[700, topY - 38, 38, 38], [500, topY - 38, 38, 38], [300, topY - 38, 38, 38]]));
+    // 塔底两侧的高竖向平台（原大红墙位置）：不再造成伤害，只作为塔底的结构柱
+    platforms.push(mkP(420, 2070, 80, groundTop - 2070, 'stone'));
+    platforms.push(mkP(-480, 2070, 50, groundTop - 2070, 'stone'));
+    greenGroups.push(mkG([[-430, groundTop - 134, 850, 134]]));
+    return {
+      name: '层叠高塔',
+      worldW, worldH: 3720,
+      start: { x: 530, y: groundTop - PH },
+      goal: { x: -180, y: groundTop - 50, w: 32, h: 50 },
+      platforms, redGroups, greenGroups,
+      hints: ['沿阶梯一层层爬到塔顶，从最左端跳进竖井，落进塔底绿区后把协议窗口拖下来罩住终点。'],
+      signs: [],
+      tower: { floors, topY, shaftX: 190, groundTop, wallX: 420, wallTop: 2070 },
+      win: { x: -195, y: 3140 },
+      startFrame: { w: 0.68, h: 0.74 },
+      killXMin: -700,
+      external: false
+    };
+  }
+
+  function buildTowerLevel() {
+    const raw = (typeof window !== 'undefined') ? window.HVQUBE_LEVEL_9 : null;
+    const ext = normalizeTowerData(raw);
+    if (!ext) {
+      try { console.warn('[HVqube] 未读取到 ./assets/levels/level9.js，第九关使用内置兜底数据。'); } catch (_) {}
+    }
+    const data = ext || fallbackTowerData();
+    const lv = finishModern({
+      worldW: data.worldW, worldH: data.worldH,
+      platforms: data.platforms, redGroups: data.redGroups, greenGroups: data.greenGroups,
+      goal: data.goal, start: data.start, signs: data.signs,
+      tower: data.tower || null
+    });
+    // 高塔开局窗口比默认略大（又不到把左上角 HUD 压住的程度）：一眼看到第一层的台阶与红柱
+    const sf = data.startFrame || { w: 0.68, h: 0.74 };
+    const wv = data.win || { x: -195, y: 3140 };
+    lv.startFrame = { w: sf.w, h: sf.h };
+    lv.win = { x: wv.x, y: wv.y };
+    lv.killXMin = data.killXMin != null ? data.killXMin : -700;
+    return lv;
+  }
+
   /* ============================================================
      六、世界 / 镜头 / 协议窗口（三层分离）
      - 世界：固定的大地图（设计坐标 × level.scale = 屏幕 CSS 像素）
@@ -1563,9 +2391,12 @@
   function defaultFrameSize() {
     const maxW = Math.max(160, cssW - FRAME_EDGE_KEEP * 2);
     const maxH = Math.max(140, cssH - FRAME_EDGE_KEEP * 2);
+    // 个别关卡（如第九关高塔）可以指定开局窗口占屏比例，其余用默认的约六成
+    const fw = (level && level.startFrame) ? level.startFrame.w : 0.58;
+    const fh = (level && level.startFrame) ? level.startFrame.h : 0.62;
     return {
-      w: clamp(Math.round(cssW * 0.58), Math.min(FRAME_MIN_W, maxW), Math.min(1024, maxW)),
-      h: clamp(Math.round(cssH * 0.62), Math.min(FRAME_MIN_H, maxH), Math.min(660, maxH))
+      w: clamp(Math.round(cssW * fw), Math.min(FRAME_MIN_W, maxW), Math.min(1024, maxW)),
+      h: clamp(Math.round(cssH * fh), Math.min(FRAME_MIN_H, maxH), Math.min(660, maxH))
     };
   }
 
@@ -1873,6 +2704,9 @@
     uiHpPctCache = -1;
     uiHpCache = -1;
     uiLowCache = null;
+    uiTimeCache = -1;
+    uiBestCache = -2;
+    uiParCache = -1;
     activeSign = null;
     signToast.classList.remove('show');
     signText.textContent = '';
@@ -1891,6 +2725,7 @@
       platform: null
     };
     hp = 100;
+    levelTime = 0;
     facing = 1;
     jumpBuffer = 0;
     coyote = COYOTE_TIME;
@@ -1912,7 +2747,7 @@
       player = null;
       state = 'waiting';
       waitKind = 'maximize';
-      document.body.classList.remove('is-outside', 'is-draining', 'is-burning');
+      document.body.classList.remove('is-outside', 'is-draining', 'is-burning', 'is-shelter');
       mmPanel.setAttribute('aria-hidden', 'true');
       resetUiCaches();
       showMaximizeOverlay();
@@ -1923,7 +2758,8 @@
     const modern = idx >= 3;
     const sc = modern ? clamp(Math.max(cssW / WIDE_VIEW_W, cssH / WIDE_VIEW_H), 0.75, 2.2) : 1;
 
-    level = modern ? buildModernLevel(idx) : buildLegacyLevel(idx, cssW, cssH);
+    if (idx === CHAPTER1_COUNT) level = buildTowerLevel();
+    else level = modern ? buildModernLevel(idx) : buildLegacyLevel(idx, cssW, cssH);
     level.scale = sc;
     level.entryCssW = cssW;
     level.entryCssH = cssH;
@@ -1986,12 +2822,323 @@
     showDeadOverlay();
   }
 
-  function completeLevel() {
-    if (state !== 'playing') return;
-    state = 'clear';
+  /* ---------- 通关记录 / 计时评分 / 章节解锁 ---------- */
+  function loadClearedLevels() {
+    const set = new Set();
+    try {
+      const raw = JSON.parse(localStorage.getItem(CLEARED_STORAGE_KEY) || '[]');
+      if (Array.isArray(raw)) {
+        for (const n of raw) {
+          if (Number.isInteger(n) && n >= 0 && n < LEVEL_NAMES.length) set.add(n);
+        }
+      }
+    } catch (_) {}
+    return set;
+  }
+
+  function saveClearedLevels() {
+    try {
+      localStorage.setItem(CLEARED_STORAGE_KEY, JSON.stringify([...clearedLevels]));
+    } catch (_) {}
+  }
+
+  function loadBestScores() {
+    const out = {};
+    try {
+      const raw = JSON.parse(localStorage.getItem(SCORE_STORAGE_KEY) || '{}');
+      if (raw && typeof raw === 'object') {
+        for (const k of Object.keys(raw)) {
+          const i = Number(k);
+          const e = raw[k];
+          if (Number.isInteger(i) && i >= 0 && i < LEVEL_NAMES.length && e && typeof e.score === 'number') {
+            out[i] = {
+              score: clamp(Math.round(e.score), 0, 100),
+              hp: clamp(Math.round(Number(e.hp) || 0), 0, 100),
+              time: Math.max(0, Number(e.time) || 0)
+            };
+          }
+        }
+      }
+    } catch (_) {}
+    return out;
+  }
+
+  function saveBestScores() {
+    try {
+      localStorage.setItem(SCORE_STORAGE_KEY, JSON.stringify(bestScores));
+    } catch (_) {}
+  }
+
+  function formatTime(sec) {
+    const s = Math.max(0, sec);
+    if (s < 60) return s.toFixed(1) + 's';
+    const m = Math.floor(s / 60);
+    const r = s - m * 60;
+    return m + ':' + r.toFixed(1).padStart(4, '0');
+  }
+
+  /** 综合评分（满分 100）：血量 70% + 时间 30%；血量评级放宽：剩余 HP_FULL_AT（90）即拿满血量分 */
+  function computeScore(hpLeft, timeSec, par) {
+    const hpScore = Math.round(100 * HP_WEIGHT * clamp(hpLeft / HP_FULL_AT, 0, 1));
+    const over = Math.max(0, timeSec - par);
+    const timeScore = Math.round(100 * TIME_WEIGHT * clamp(1 - over / (par * SCORE_TIME_GRACE), 0, 1));
+    return { total: hpScore + timeScore, hpScore, timeScore };
+  }
+
+  /** 记录一次通关：只保留历史最高分 */
+  function recordScore(idx, hpLeft, timeSec) {
+    const par = LEVEL_PARS[idx] != null ? LEVEL_PARS[idx] : 60;
+    const s = computeScore(hpLeft, timeSec, par);
+    const prev = bestScores[idx];
+    const isNewBest = !prev || s.total > prev.score;
+    if (isNewBest) {
+      bestScores[idx] = { score: s.total, hp: Math.round(hpLeft), time: Math.round(timeSec * 10) / 10 };
+      saveBestScores();
+    }
+    if (!clearedLevels.has(idx)) {
+      clearedLevels.add(idx);
+      saveClearedLevels();
+    }
+    return {
+      total: s.total, hpScore: s.hpScore, timeScore: s.timeScore,
+      par, prevBest: prev ? prev.score : null, best: bestScores[idx].score, isNewBest
+    };
+  }
+
+  function chapter1ClearedCount() {
+    let n = 0;
+    for (let i = 0; i < CHAPTER1_COUNT; i++) if (clearedLevels.has(i)) n++;
+    return n;
+  }
+
+  function chapter1QualifiedCount() {
+    let n = 0;
+    for (let i = 0; i < CHAPTER1_COUNT; i++) {
+      const b = bestScores[i];
+      if (b && b.score >= PASS_SCORE) n++;
+    }
+    return n;
+  }
+
+  function chapter2Unlocked() {
+    return chapter1QualifiedCount() >= CHAPTER1_COUNT;
+  }
+
+  /* ---------- 章节页：卡片 / 标签 / 锁屏 / 解锁 ---------- */
+  function buildLevelCards() {
+    levelGrid.textContent = '';
+    LEVEL_NAMES.forEach((name, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'level-card' + (i === CHAPTER1_COUNT - 1 ? ' is-final' : '') + (i === CHAPTER1_COUNT ? ' is-tower' : '');
+      btn.dataset.level = String(i);
+      btn.innerHTML =
+        '<span class="lc-top">' +
+          '<span class="lc-num">' + String(i + 1).padStart(2, '0') + '</span>' +
+          '<span class="lc-state">未通关</span>' +
+        '</span>' +
+        '<span class="lc-name">' + name + '</span>' +
+        '<span class="lc-go">进入关卡 →</span>';
+      btn.addEventListener('click', () => startFromChapter(i));
+      levelGrid.appendChild(btn);
+    });
+    // 第二章节占位卡（未解锁时隐藏，解锁后作为“后续关卡筹备中”）
+    const ghost = document.createElement('div');
+    ghost.className = 'level-card is-ghost';
+    ghost.id = 'levelGhost';
+    ghost.hidden = true;
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.innerHTML =
+      '<span class="lc-top"><span class="lc-num">··</span><span class="lc-state">筹备中</span></span>' +
+      '<span class="lc-name">后续关卡</span>' +
+      '<span class="lc-go">敬请期待</span>';
+    levelGrid.appendChild(ghost);
+  }
+
+  function refreshChapter() {
+    const ch = CHAPTERS[activeChapter - 1];
+    const unlocked = chapter2Unlocked();
+    const qualified = chapter1QualifiedCount();
+    const ch1Cleared = chapter1ClearedCount();
+    const ch1AllCleared = ch1Cleared >= CHAPTER1_COUNT;
+    const viewLocked = activeChapter === 2 && !unlocked;
+
+    chapterKicker.textContent = ch.kicker;
+    chapterTitleEl.textContent = ch.title;
+    chapterSub.textContent = ch.sub;
+    chapterLead.textContent = ch.lead;
+
+    // 章节标签
+    tabChapter1.textContent = CHAPTERS[0].tab;
+    tabChapter2.textContent = unlocked ? CHAPTERS[1].tab : '第二章 · 未解锁';
+    tabChapter1.classList.toggle('is-active', activeChapter === 1);
+    tabChapter2.classList.toggle('is-active', activeChapter === 2);
+    tabChapter1.setAttribute('aria-selected', activeChapter === 1 ? 'true' : 'false');
+    tabChapter2.setAttribute('aria-selected', activeChapter === 2 ? 'true' : 'false');
+    tabChapter2.classList.toggle('is-locked', !unlocked);
+    tabChapter1.classList.toggle('is-locked', false);
+    tabChapter2.title = unlocked ? '进入第二章节选关' : '第一章节每关达到 90 分后解锁';
+
+    // 进度与徽章
+    if (activeChapter === 1) {
+      chapterProgress.innerHTML = '已通关 <strong>' + ch1Cleared + ' / ' + CHAPTER1_COUNT + '</strong> · 90 分达标 <strong>' + qualified + ' / ' + CHAPTER1_COUNT + '</strong>';
+    } else {
+      const b = bestScores[8];
+      chapterProgress.innerHTML = '已通关 <strong>' + (clearedLevels.has(8) ? 1 : 0) + ' / 1</strong> · 最高 <strong>' + (b ? b.score + ' 分' : '--') + '</strong>';
+    }
+    chapterBadge.classList.toggle('is-on', activeChapter === 1 && ch1AllCleared);
+    chapterUnlockBadge.classList.toggle('is-on', unlocked && activeChapter === 1);
+
+    // 关卡卡片与锁屏
+    const cards = levelGrid.querySelectorAll('.level-card[data-level]');
+    cards.forEach((card) => {
+      const i = Number(card.dataset.level);
+      const inChapter = i >= ch.from && i <= ch.to;
+      card.hidden = !inChapter;
+      if (!inChapter) return;
+      card.style.setProperty('--i', String(i - ch.from));
+      const done = clearedLevels.has(i);
+      const best = bestScores[i];
+      const st = card.querySelector('.lc-state');
+      const go = card.querySelector('.lc-go');
+      card.classList.toggle('is-cleared', done);
+      card.classList.toggle('is-high', !!(best && best.score >= PASS_SCORE));
+      card.classList.toggle('is-low', !!(done && (!best || best.score < PASS_SCORE)));
+      if (st) st.textContent = done ? '✓ 已通关' : '未通关';
+      if (go) go.textContent = best ? ('最高 ' + best.score + ' 分 →') : (done ? '已通关 · 未评分 →' : '进入关卡 →');
+      card.setAttribute('aria-label', '第 ' + (i + 1) + ' 关：' + LEVEL_NAMES[i] +
+        (best ? '，最高 ' + best.score + ' 分' : (done ? '，已通关' : '')));
+    });
+    const ghost = document.getElementById('levelGhost');
+    if (ghost) ghost.hidden = !(activeChapter === 2 && unlocked);
+
+    levelGrid.classList.toggle('is-single', activeChapter === 2);
+    levelGrid.hidden = viewLocked;
+    chapterNext.hidden = viewLocked;
+    chapterNext.textContent = activeChapter === 1
+      ? (unlocked ? 'CHAPTER 02 · 已解锁 · 高塔待启' : CHAPTERS[0].nextText)
+      : CHAPTERS[1].nextText;
+
+    chapterLock.hidden = !viewLocked;
+    if (viewLocked) {
+      lockScores.textContent = '';
+      for (let i = 0; i < CHAPTER1_COUNT; i++) {
+        const b = bestScores[i];
+        const score = b ? b.score : null;
+        const ok = score != null && score >= PASS_SCORE;
+        const row = document.createElement('div');
+        row.className = 'lock-score' + (ok ? ' is-ok' : ' is-miss');
+        row.innerHTML = '<span>' + String(i + 1).padStart(2, '0') + ' ' + LEVEL_NAMES[i] + '</span><b>' +
+          (score == null ? '--' : score + ' 分') + '</b>';
+        lockScores.appendChild(row);
+      }
+    }
+  }
+
+  /** 进入章节页（选关）：隐藏关卡与弹层，页面元素重新播放 Q 弹入场 */
+  function showChapter(chapterId) {
+    if (frameDrag) {
+      try { cv.releasePointerCapture(frameDrag.pid); } catch (_) {}
+    }
+    hideOverlay();
+    frameDrag = null;
+    frameSnap = null;
+    frameHover = null;
+    frameTween = null;
+    frameMaxed = false;
+    frameSaved = null;
     pressed.clear();
     jumpBuffer = 0;
-    showClearOverlay();
+    cv.style.cursor = 'default';
+
+    level = null;
+    player = null;
+    state = 'chapter';
+    waitKind = null;
+    pendingLevel = null;
+    activeChapter = chapterId === 2 ? 2 : 1;
+
+    homeEl.classList.remove('show', 'rules-open');
+    homeEl.setAttribute('aria-hidden', 'true');
+    rulesPanel.classList.remove('open');
+    rulesPanel.setAttribute('aria-hidden', 'true');
+
+    document.body.classList.remove('is-home', 'is-outside', 'is-draining', 'is-burning', 'is-shelter', 'is-modal');
+    resetUiCaches();
+    mmPanel.setAttribute('aria-hidden', 'true');
+
+    // 先清空动画状态，再统一加回，保证每次进入/返回章节页都重新 Q 弹
+    chapterEl.classList.remove('show', 'play', 'all-clear');
+    refreshChapter();
+    void chapterEl.offsetWidth;
+    document.body.classList.add('is-chapter');
+    chapterEl.classList.add('show');
+    chapterEl.setAttribute('aria-hidden', 'false');
+    chapterEl.classList.add('play');
+    lastT = performance.now();
+  }
+
+  /** 章节页切换第一 / 第二章节（第一节内容重新 Q 弹） */
+  function switchChapter(id) {
+    if (state !== 'chapter') return;
+    const target = id === 2 ? 2 : 1;
+    if (activeChapter === target) return;
+    activeChapter = target;
+    chapterEl.classList.remove('play');
+    refreshChapter();
+    void chapterEl.offsetWidth;
+    chapterEl.classList.add('play');
+  }
+
+  /** 从章节页选关开始：收起章节页，再按原有“最大化后开局”的流程进入关卡 */
+  function startFromChapter(index) {
+    if (state !== 'chapter') return;
+    if (index >= CHAPTER1_COUNT && !chapter2Unlocked()) return;
+    chapterEl.classList.remove('show', 'play', 'all-clear');
+    chapterEl.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('is-chapter');
+    startLevel(index);
+  }
+
+  /** 关卡内点击“← 章节”：直接回到所属章节页（不记录通关） */
+  function returnToChapter() {
+    if (state !== 'playing') return;
+    showChapter(chapterOfLevel(levelIndex).id);
+  }
+
+  /** 章节页点击“← 主页”：回到最初的主页，并重播主页 Q 弹入场 */
+  function returnToHome() {
+    if (state !== 'chapter') return;
+    chapterEl.classList.remove('show', 'play', 'all-clear');
+    chapterEl.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('is-chapter');
+    document.body.classList.add('is-home');
+    state = 'menu';
+    homeEl.classList.remove('rules-open');
+    rulesPanel.classList.remove('open');
+    rulesPanel.setAttribute('aria-hidden', 'true');
+    homeEl.classList.remove('show');
+    void homeEl.offsetWidth;
+    homeEl.classList.add('show');
+    homeEl.setAttribute('aria-hidden', 'false');
+    lastT = performance.now();
+  }
+
+  function completeLevel() {
+    if (state !== 'playing') return;
+    pressed.clear();
+    jumpBuffer = 0;
+
+    const idx = levelIndex;
+    const wasUnlocked = chapter2Unlocked();
+    const res = recordScore(idx, hp, levelTime);
+    const justUnlocked = !wasUnlocked && chapter2Unlocked();
+    const ch = chapterOfLevel(idx);
+    const isChapterEnd = idx === ch.to;
+
+    state = 'clear';
+    syncHud();   // 刷新 BEST
+    showClearOverlay(res, isChapterEnd, ch, justUnlocked);
   }
 
   /* ============================================================
@@ -2049,15 +3196,24 @@
     });
   }
 
-  function showClearOverlay() {
-    const isFinal = levelIndex === LEVEL_META.length - 1;
+  function showClearOverlay(res, isChapterEnd, ch, justUnlocked) {
+    const lines = [];
+    lines.push('本次评分 ' + res.total + ' / 100（血量 ' + res.hpScore + ' / 70 + 时间 ' + res.timeScore + ' / 30）');
+    lines.push('用时 ' + formatTime(levelTime) + ' · 标准 ' + formatTime(res.par) + ' · 历史最佳 ' + res.best + ' 分' + (res.isNewBest ? ' · 新纪录' : ''));
+    if (ch.id === 1) {
+      const q = chapter1QualifiedCount();
+      if (justUnlocked) lines.push('第一章节 8 关全部达到 90 分，第二章节已解锁！');
+      else if (q < CHAPTER1_COUNT) lines.push('第二章解锁进度：' + q + ' / ' + CHAPTER1_COUNT + ' 关达到 90 分');
+    } else if (isChapterEnd) {
+      lines.push('八层高塔登顶完成！');
+    }
     showOverlay({
-      kicker: isFinal ? 'ALL CLEAR · ' + String(LEVEL_META.length).padStart(2, '0') + ' / ' + String(LEVEL_META.length).padStart(2, '0') : LEVEL_META[levelIndex].tag + ' · CLEAR',
-      title: isFinal ? '协议完成' : LEVEL_META[levelIndex].name + ' · 完成',
-      desc: '',
-      btn: isFinal ? '再玩一次' : '下一关',
+      kicker: LEVEL_META[levelIndex].tag + ' · CLEAR' + (res.isNewBest ? ' · NEW BEST' : ''),
+      title: LEVEL_META[levelIndex].name + ' · 完成',
+      desc: lines.join('\n'),
+      btn: isChapterEnd ? '返回章节' : '下一关',
       key: 'ENTER',
-      action: 'next',
+      action: isChapterEnd ? 'chapter' : 'next',
       danger: false
     });
   }
@@ -2081,6 +3237,10 @@
     } else if (overlayAction === 'retry') {
       overlayAction = null;
       restartLevel();
+    } else if (overlayAction === 'chapter') {
+      const target = chapterOfLevel(levelIndex).id;
+      overlayAction = null;
+      showChapter(target);
     }
   }
 
@@ -2127,6 +3287,24 @@
     if (low !== uiLowCache) {
       uiLowCache = low;
       hud.classList.toggle('is-low', low);
+    }
+
+    // 计时器：每 0.1 秒刷新一次
+    const tenth = Math.round(levelTime * 10);
+    if (tenth !== uiTimeCache) {
+      uiTimeCache = tenth;
+      timeText.textContent = formatTime(levelTime);
+    }
+    const par = LEVEL_PARS[levelIndex] != null ? LEVEL_PARS[levelIndex] : 0;
+    if (par !== uiParCache) {
+      uiParCache = par;
+      parText.textContent = par > 0 ? formatTime(par) : '--';
+    }
+    const bs = bestScores[levelIndex];
+    const bscore = bs ? bs.score : -1;
+    if (bscore !== uiBestCache) {
+      uiBestCache = bscore;
+      bestText.textContent = bs ? String(bs.score) : '--';
     }
   }
 
@@ -2191,6 +3369,7 @@
    */
   function updateGame(dt) {
     hurtPulse = Math.max(0, hurtPulse - dt * 5);
+    levelTime += dt;
     updatePhysics(dt);
     if (state !== 'playing') return;
 
@@ -2618,6 +3797,43 @@
     ctx.restore();
   }
 
+  /** 第九关高塔装饰：楼层标号、竖井虚线、起点红圈（都只画在协议窗口内部） */
+  function drawTowerMarks() {
+    const tw = level.tower;
+    if (!tw || !tw.floors || !tw.floors.length) return;
+    ctx.save();
+    // 左侧竖井边界虚线
+    ctx.strokeStyle = 'rgba(28,30,33,0.18)';
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([7, 7]);
+    ctx.beginPath();
+    ctx.moveTo(tw.shaftX, tw.topY + 18);
+    ctx.lineTo(tw.shaftX, tw.groundTop - 6);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 右缘楼层标号 1F ~ 8F（贴着塔的右缘）
+    ctx.font = '700 12px ui-monospace, "Cascadia Mono", Consolas, monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    for (let f = 0; f < tw.floors.length; f++) {
+      ctx.fillStyle = 'rgba(28,30,33,0.34)';
+      ctx.fillText('F' + (f + 1), 1512, tw.floors[f] - 10);
+    }
+
+    // 起点红圈（只是标记，不是伤害区）
+    const sx = level.start.x + PH / 2;
+    const sy = level.start.y + PH / 2;
+    ctx.strokeStyle = 'rgba(227,67,62,0.9)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 15, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(227,67,62,0.16)';
+    ctx.fill();
+    ctx.restore();
+  }
+
   function drawWorld(t) {
     const s = level.scale || 1;
     const v = viewSize();
@@ -2639,6 +3855,7 @@
     ctx.fillStyle = C.paper;
     ctx.fillRect(camX, camY, v.w, v.h);
     drawGrid(v.w, v.h);
+    if (level.tower) drawTowerMarks();
 
     // 先画平台，再画半透明红/绿区：能透过色块看到下面的路
     for (const p of level.platforms) drawPlatform(p);
@@ -2834,6 +4051,15 @@
       return;
     }
 
+    // 章节页：Esc 返回主页，其余按键交给卡片 / 按钮本身
+    if (state === 'chapter') {
+      if (code === 'Escape') {
+        e.preventDefault();
+        returnToHome();
+      }
+      return;
+    }
+
     if (code === 'Space' || code === 'ArrowUp' || code === 'ArrowDown' ||
         code === 'ArrowLeft' || code === 'ArrowRight') {
       e.preventDefault();
@@ -2964,6 +4190,12 @@
     homeStart.addEventListener('click', startFromHome);
     homeRules.addEventListener('click', openRules);
     rulesBack.addEventListener('click', closeRules);
+    chapterHome.addEventListener('click', returnToHome);
+    hudChapter.addEventListener('click', returnToChapter);
+    tabChapter1.addEventListener('click', () => switchChapter(1));
+    tabChapter2.addEventListener('click', () => switchChapter(2));
+    chapterUnlockBadge.addEventListener('click', () => switchChapter(2));
+    lockBack.addEventListener('click', () => switchChapter(1));
   }
 
   /* ---------- 主页交互 ---------- */
@@ -2983,22 +4215,36 @@
 
   function startFromHome() {
     if (state !== 'menu') return;
-    homeEl.classList.remove('show', 'rules-open');
-    rulesPanel.classList.remove('open');
-    rulesPanel.setAttribute('aria-hidden', 'true');
-    homeEl.setAttribute('aria-hidden', 'true');
-    document.body.classList.remove('is-home');
-    startLevel(0);
+    // 主页“开始游戏”先进入第一章节选关页
+    showChapter();
   }
 
   function init() {
+    // 第九关名称以外部数据为准（window.HVQUBE_LEVEL_9 由 ./assets/levels/level9.js 提供）
+    const extName = (typeof window !== 'undefined' && window.HVQUBE_LEVEL_9 &&
+      typeof window.HVQUBE_LEVEL_9.name === 'string') ? window.HVQUBE_LEVEL_9.name.trim() : '';
+    if (extName) {
+      LEVEL_NAMES[8] = extName;
+      LEVEL_META[8] = { tag: '09 / 09', name: extName };
+    }
+    buildLevelCards();
+    refreshChapter();
     bindEvents();
     state = 'menu';
+    homeEl.classList.add('show');
+    homeEl.setAttribute('aria-hidden', 'false');
     onResize();
     requestAnimationFrame(frame);
   }
 
   init();
+
+  // Service Worker：只在 http/https 下注册并缓存；本地 file:// 双击打开时跳过，不会报错
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
 })();
 </script>
 </body>
