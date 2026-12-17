@@ -1,0 +1,3005 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>HVqube: Window Protocol</title>
+<style>
+  :root{
+    --paper:#f2efe8;
+    --paper-deep:#e9e4da;
+    --panel:#fbf8f2;
+    --ink:#1c1e21;
+    --muted:#77726a;
+    --red:#e3433e;
+    --red-deep:#b92a27;
+    --green:#3f9d5a;
+    --green-deep:#2b6e3c;
+    --teal:#2c8c7d;
+    --tan:#c99b6d;
+    --tan-deep:#5b3f27;
+    --mono:ui-monospace,"SFMono-Regular","Cascadia Mono","Roboto Mono",Consolas,"Liberation Mono",Menlo,monospace;
+    --sans:system-ui,-apple-system,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  }
+
+  *{box-sizing:border-box;}
+
+  html,body{
+    width:100%;
+    height:100%;
+    margin:0;
+    overflow:hidden;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--sans);
+    -webkit-user-select:none;
+    user-select:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+
+  body.is-outside{background:var(--paper-deep);}
+
+  /* 主页显示时隐藏 HUD / 缩略图 */
+  body.is-home .hud,
+  body.is-home .minimap,
+  body.is-home .vignette{
+    opacity:0 !important;
+    visibility:hidden !important;
+  }
+
+  #game{
+    position:fixed;
+    inset:0;
+    display:block;
+    width:100vw;
+    height:100vh;
+    background:var(--paper);
+    touch-action:none;
+  }
+
+  /* ============ 屏幕边缘预警：只在真正掉血时出现 ============ */
+  .vignette{
+    position:fixed;
+    inset:0;
+    z-index:4;
+    pointer-events:none;
+    opacity:0;
+    transition:opacity .16s ease;
+    background:radial-gradient(ellipse at center, rgba(227,67,62,0) 46%, rgba(227,67,62,.17) 80%, rgba(227,67,62,.34) 100%);
+  }
+  body.is-draining .vignette,
+  body.is-burning .vignette{
+    opacity:1;
+    animation:edgePulse 1.1s ease-in-out infinite;
+  }
+
+  /* ============ 左上角 HUD ============ */
+  .hud{
+    position:fixed;
+    left:24px;
+    top:22px;
+    z-index:10;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    max-width:min(60vw,520px);
+    padding:9px 13px 9px;
+    border:1px solid rgba(28,30,33,.10);
+    border-radius:14px;
+    background:rgba(251,248,242,.86);
+    pointer-events:none;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .cube-mark{
+    position:relative;
+    flex:0 0 auto;
+    width:26px;
+    height:26px;
+    border:2px solid #3a2b1e;
+    border-radius:6px;
+    background:var(--tan);
+  }
+  .cube-mark::before,
+  .cube-mark::after{
+    content:"";
+    position:absolute;
+    top:6px;
+    width:3px;
+    height:8px;
+    border-radius:2px;
+    background:#101113;
+  }
+  .cube-mark::before{right:9px;}
+  .cube-mark::after{right:4px;}
+  .brand-title{
+    font-family:var(--mono);
+    font-size:14px;
+    font-weight:800;
+    line-height:1;
+    letter-spacing:.16em;
+  }
+  .brand-sub{
+    margin-top:4px;
+    font-family:var(--mono);
+    font-size:8.5px;
+    line-height:1;
+    letter-spacing:.24em;
+    color:var(--muted);
+  }
+  .level-row{
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:8px;
+    font-family:var(--mono);
+    font-size:10.5px;
+    letter-spacing:.1em;
+    color:var(--muted);
+  }
+  .level-tag{color:var(--ink);font-weight:700;}
+  .level-name{
+    font-family:var(--sans);
+    font-size:12px;
+    font-weight:600;
+    letter-spacing:.04em;
+    color:var(--ink);
+  }
+  .state-chip{
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    padding:3px 8px 3px 7px;
+    border:1px solid rgba(28,30,33,.22);
+    border-radius:999px;
+    background:rgba(251,248,242,.72);
+    font-family:var(--sans);
+    font-size:10px;
+    letter-spacing:.02em;
+    line-height:1.2;
+    color:var(--ink);
+    white-space:nowrap;
+  }
+  .state-dot{
+    width:5px;
+    height:5px;
+    border-radius:50%;
+    background:var(--teal);
+  }
+  body.is-draining .state-chip,
+  body.is-burning .state-chip{
+    border-color:rgba(227,67,62,.45);
+    background:rgba(255,240,238,.86);
+    color:var(--red-deep);
+  }
+  body.is-draining .state-dot,
+  body.is-burning .state-dot{
+    background:var(--red);
+    animation:blink .74s steps(2,end) infinite;
+  }
+  /* 绿区：窗口内外都绝对安全，用稳定的绿色状态提示 */
+  body.is-shelter .state-chip{
+    border-color:rgba(63,157,90,.55);
+    background:rgba(238,250,241,.9);
+    color:var(--green-deep);
+  }
+  body.is-shelter .state-dot{
+    background:var(--green);
+  }
+  .hp-row{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    font-family:var(--mono);
+    font-size:10.5px;
+    letter-spacing:.06em;
+  }
+  .hp-label{color:var(--muted);font-size:9.5px;letter-spacing:.14em;}
+  .hp-track{
+    width:220px;
+    height:10px;
+    border-radius:999px;
+    background:rgba(28,30,33,.10);
+    overflow:hidden;
+  }
+  .hp-fill{
+    width:100%;
+    height:100%;
+    border-radius:999px;
+    background:var(--ink);
+    transition:background-color .2s ease;
+  }
+  .hp-text{
+    min-width:3ch;
+    font-size:11px;
+    font-weight:700;
+    font-variant-numeric:tabular-nums;
+  }
+  .hud.is-low .hp-fill{background:var(--red);}
+  body.is-draining .hp-track,
+  body.is-burning .hp-track{background:rgba(227,67,62,.18);}
+  body.is-draining .hp-fill,
+  body.is-burning .hp-fill{
+    background:var(--red);
+    animation:hpFlash .74s ease-in-out infinite;
+  }
+
+  /* ============ 极简按键提示（只有键名，放在 HUD 内） ============ */
+  .key-legend{
+    font-family:var(--mono);
+    font-size:9px;
+    letter-spacing:.1em;
+    color:var(--muted);
+    opacity:.8;
+    white-space:nowrap;
+  }
+
+  /* ============ 告示牌文字 ============ */
+  .sign-toast{
+    position:fixed;left:50%;bottom:8%;transform:translateX(-50%) translateY(8px);
+    z-index:14;max-width:min(560px,84vw);pointer-events:none;opacity:0;visibility:hidden;
+    transition:opacity .18s ease,transform .18s ease,visibility .18s;
+    padding:12px 18px;border:1px solid var(--ink);border-radius:12px;
+    background:rgba(251,248,242,.97);box-shadow:0 12px 28px rgba(45,35,20,.14);
+    font-size:14px;line-height:1.6;color:var(--ink);white-space:pre-wrap;text-align:center;
+  }
+  .sign-toast.show{opacity:1;visibility:visible;transform:translateX(-50%) translateY(0);}
+  .sign-toast b{display:block;margin-bottom:5px;font-family:var(--mono);font-size:9px;letter-spacing:.18em;color:var(--muted);}
+
+  /* ============ 右上角缩略图（仅窗口外显示） ============ */
+  .minimap{
+    position:fixed;
+    top:22px;
+    right:24px;
+    z-index:12;
+    width:228px;
+    padding:10px 12px 12px;
+    border:1px solid rgba(28,30,33,.92);
+    border-radius:14px;
+    background:rgba(251,248,242,.97);
+    box-shadow:0 14px 30px rgba(45,35,20,.11);
+    pointer-events:none;
+    opacity:0;
+    visibility:hidden;
+    transform:translateY(-6px);
+    transition:opacity .16s ease, transform .16s ease, visibility .16s;
+  }
+  body.is-outside .minimap{
+    opacity:1;
+    visibility:visible;
+    transform:translateY(0);
+  }
+  .mm-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:8px;
+    font-family:var(--mono);
+    font-size:9px;
+    letter-spacing:.14em;
+    color:var(--muted);
+  }
+  .mm-head strong{
+    color:var(--muted);
+    font-size:8.5px;
+    font-weight:700;
+    letter-spacing:.1em;
+  }
+  #mmCanvas{
+    display:block;
+    width:100%;
+    height:142px;
+    border-radius:8px;
+    background:#f5f1e8;
+  }
+
+  /* 窗口外 + 绿区：缩略图面板大小与普通模式一致，只额外显示平台 */
+
+  /* ============ 主页（窗口协议） ============ */
+  .home{
+    position:fixed;
+    inset:0;
+    z-index:70;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+    background:radial-gradient(circle at 50% 42%, rgba(251,248,242,.88), rgba(242,239,232,.58) 58%, rgba(233,228,218,.86));
+    opacity:0;
+    visibility:hidden;
+    pointer-events:none;
+    transition:opacity .22s ease, visibility .22s ease;
+  }
+  .home.show{
+    opacity:1;
+    visibility:visible;
+    pointer-events:auto;
+  }
+  .home-main{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    text-align:center;
+  }
+  .home.rules-open .home-main{display:none;}
+  .home:not(.rules-open) .rules-panel{display:none;}
+
+  .home-cube{
+    position:relative;
+    width:58px;
+    height:58px;
+    border:3px solid #3a2b1e;
+    border-radius:14px;
+    background:var(--tan);
+    box-shadow:0 6px 0 rgba(28,30,33,.14);
+    animation:
+      springPop .68s cubic-bezier(.24,1.6,.42,1) both,
+      cubeFloat 3.4s ease-in-out .9s infinite;
+  }
+  .home-cube::before,
+  .home-cube::after{
+    content:"";
+    position:absolute;
+    top:15px;
+    width:6px;
+    height:18px;
+    border-radius:3px;
+    background:#141518;
+  }
+  .home-cube::before{right:19px;}
+  .home-cube::after{right:9px;}
+
+  .home-title{
+    margin:22px 0 0;
+    font-family:"SimHei","Heiti SC","STHeiti","Microsoft YaHei","PingFang SC",var(--sans);
+    font-weight:900;
+    font-size:clamp(58px,10vw,118px);
+    line-height:1.06;
+    letter-spacing:.1em;
+    text-indent:.1em;
+    color:var(--ink);
+    text-shadow:0 6px 0 rgba(28,30,33,.09);
+    animation:
+      springPop .74s cubic-bezier(.24,1.5,.42,1) .06s both,
+      titleFloat 4.6s ease-in-out 1s infinite;
+  }
+  .home-sub{
+    margin-top:16px;
+    font-family:var(--mono);
+    font-size:clamp(11px,1.5vw,15px);
+    font-weight:700;
+    letter-spacing:.42em;
+    text-indent:.42em;
+    text-transform:uppercase;
+    color:var(--muted);
+    animation:springPop .64s cubic-bezier(.24,1.55,.42,1) .2s both;
+  }
+  .home-actions{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:18px;
+    margin-top:42px;
+    animation:springPop .68s cubic-bezier(.24,1.5,.42,1) .32s both;
+  }
+  .home-btn{
+    appearance:none;
+    -webkit-appearance:none;
+    padding:15px 36px;
+    border:2px solid var(--ink);
+    border-radius:16px;
+    background:var(--panel);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:16px;
+    font-weight:800;
+    letter-spacing:.14em;
+    cursor:pointer;
+    box-shadow:0 5px 0 var(--ink);
+    transition:
+      transform .36s cubic-bezier(.34,1.8,.5,1),
+      box-shadow .22s ease,
+      background .16s ease;
+  }
+  .home-btn:hover{
+    transform:translateY(-4px) scale(1.05);
+    box-shadow:0 9px 0 var(--ink);
+    background:#fffdf8;
+  }
+  .home-btn:active{
+    transform:translateY(3px) scale(.95);
+    box-shadow:0 2px 0 var(--ink);
+    transition-duration:.08s;
+  }
+  .home-btn:focus-visible{outline:3px solid var(--teal);outline-offset:4px;}
+  .home-btn-primary{
+    background:var(--ink);
+    color:#fbf8f2;
+    box-shadow:0 5px 0 rgba(28,30,33,.38);
+  }
+  .home-btn-primary:hover{
+    background:#2b2f34;
+    box-shadow:0 9px 0 rgba(28,30,33,.38);
+  }
+  .home-btn-primary:active{box-shadow:0 2px 0 rgba(28,30,33,.38);}
+  .home-foot{
+    margin-top:38px;
+    font-family:var(--mono);
+    font-size:10px;
+    letter-spacing:.2em;
+    color:var(--muted);
+    opacity:.8;
+    animation:springPop .62s cubic-bezier(.24,1.5,.42,1) .44s both;
+  }
+
+  /* 规则页 */
+  .rules-panel{
+    width:min(820px,100%);
+    max-height:min(88vh,780px);
+    display:flex;
+    align-items:stretch;
+    justify-content:center;
+  }
+  .rules-card{
+    display:flex;
+    flex-direction:column;
+    width:100%;
+    max-height:min(88vh,780px);
+    overflow:hidden;
+    border:2px solid var(--ink);
+    border-radius:24px;
+    background:var(--panel);
+    box-shadow:0 8px 0 rgba(28,30,33,.12), 0 26px 60px rgba(40,30,20,.16);
+    animation:springPop .58s cubic-bezier(.24,1.42,.42,1) both;
+  }
+  .rules-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    padding:20px 26px 14px;
+    border-bottom:1px dashed rgba(28,30,33,.2);
+  }
+  .rules-kicker{
+    font-family:var(--mono);
+    font-size:9.5px;
+    font-weight:700;
+    letter-spacing:.24em;
+    color:var(--muted);
+  }
+  .rules-title{
+    margin:4px 0 0;
+    font-family:"SimHei","Heiti SC","STHeiti","Microsoft YaHei","PingFang SC",var(--sans);
+    font-size:28px;
+    font-weight:900;
+    letter-spacing:.08em;
+  }
+  .rules-back{
+    appearance:none;
+    -webkit-appearance:none;
+    padding:10px 20px;
+    border:2px solid var(--ink);
+    border-radius:12px;
+    background:var(--ink);
+    color:#fbf8f2;
+    font-family:var(--sans);
+    font-size:13px;
+    font-weight:700;
+    letter-spacing:.08em;
+    cursor:pointer;
+    box-shadow:0 4px 0 rgba(28,30,33,.35);
+    transition:
+      transform .34s cubic-bezier(.34,1.8,.5,1),
+      box-shadow .2s ease,
+      background .15s ease;
+  }
+  .rules-back:hover{
+    transform:translateY(-3px) scale(1.05);
+    box-shadow:0 7px 0 rgba(28,30,33,.35);
+  }
+  .rules-back:active{
+    transform:translateY(2px) scale(.95);
+    box-shadow:0 1px 0 rgba(28,30,33,.35);
+    transition-duration:.08s;
+  }
+  .rules-back:focus-visible{outline:3px solid var(--teal);outline-offset:3px;}
+  .rules-body{
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+    padding:16px 26px 22px;
+    overflow:auto;
+  }
+  .rules-section{
+    padding:14px 16px 12px;
+    border:1px solid rgba(28,30,33,.12);
+    border-radius:14px;
+    background:rgba(28,30,33,.025);
+    animation:popSoft .52s cubic-bezier(.24,1.55,.42,1) both;
+  }
+  .rules-panel.open .rules-section:nth-child(1){animation-delay:.1s;}
+  .rules-panel.open .rules-section:nth-child(2){animation-delay:.18s;}
+  .rules-section h3{
+    margin:0 0 10px;
+    font-family:var(--mono);
+    font-size:11px;
+    font-weight:800;
+    letter-spacing:.18em;
+    color:var(--ink);
+  }
+  .rules-list{
+    list-style:none;
+    margin:0;
+    padding:0;
+    display:flex;
+    flex-direction:column;
+    gap:7px;
+  }
+  .rules-panel.open .rules-list li{
+    animation:popSoft .48s cubic-bezier(.24,1.65,.42,1) both;
+    animation-delay:calc(.14s + var(--i,0) * .035s);
+  }
+  .rules-list li{
+    display:grid;
+    grid-template-columns:minmax(150px,190px) 1fr;
+    gap:12px;
+    align-items:start;
+    padding:7px 11px;
+    border-radius:10px;
+    background:rgba(251,248,242,.86);
+    font-size:13px;
+    line-height:1.65;
+    color:#3f3b35;
+  }
+  .rules-list li:nth-child(odd){background:rgba(251,248,242,.5);}
+  .rules-list .keys{
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:.04em;
+    color:var(--ink);
+  }
+  kbd{
+    display:inline-block;
+    min-width:22px;
+    padding:1px 6px;
+    border:1px solid rgba(28,30,33,.5);
+    border-bottom-width:3px;
+    border-radius:6px;
+    background:#fffdf8;
+    font-family:var(--mono);
+    font-size:10.5px;
+    font-weight:700;
+    text-align:center;
+    color:var(--ink);
+  }
+  .rules-text li{
+    display:block;
+    position:relative;
+    padding-left:27px;
+  }
+  .rules-text li::before{
+    content:"";
+    position:absolute;
+    left:10px;
+    top:15px;
+    width:7px;
+    height:7px;
+    border-radius:2px;
+    background:var(--tan);
+    transform:rotate(45deg);
+  }
+
+  /* ============ 结算 / 死亡 / 窗口过小 卡片 ============ */
+  .overlay{
+    position:fixed;
+    inset:0;
+    z-index:40;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:22px;
+    background:rgba(242,239,232,.86);
+    opacity:0;
+    visibility:hidden;
+    pointer-events:none;
+    transition:opacity .16s ease, visibility .16s ease;
+  }
+  .overlay.show{
+    opacity:1;
+    visibility:visible;
+    pointer-events:auto;
+  }
+  .overlay-card{
+    width:min(420px,100%);
+    max-height:calc(100vh - 28px);
+    overflow:auto;
+    padding:26px 28px 22px;
+    border:1px solid var(--ink);
+    border-radius:20px;
+    background:var(--panel);
+    box-shadow:0 24px 60px rgba(40,30,20,.16);
+  }
+  .ov-kicker{
+    margin-bottom:10px;
+    font-family:var(--mono);
+    font-size:9.5px;
+    font-weight:700;
+    letter-spacing:.2em;
+    color:var(--muted);
+  }
+  .ov-kicker.danger{color:var(--red-deep);}
+  .overlay h1{
+    margin:0 0 12px;
+    font-size:24px;
+    font-weight:700;
+    line-height:1.25;
+    letter-spacing:.01em;
+  }
+  .overlay p{
+    margin:0 0 20px;
+    color:#4d4942;
+    font-size:13px;
+    line-height:1.65;
+  }
+  .overlay p:empty{display:none;}
+  .ov-actions{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+  .ov-btn{
+    appearance:none;
+    -webkit-appearance:none;
+    border:1px solid var(--ink);
+    border-radius:10px;
+    padding:9px 17px;
+    background:var(--ink);
+    color:#fbf8f2;
+    font-family:var(--sans);
+    font-size:13px;
+    font-weight:600;
+    letter-spacing:.03em;
+    cursor:pointer;
+    transition:background .12s ease, transform .12s ease;
+  }
+  .ov-btn:hover{background:#34383d;}
+  .ov-btn:active{transform:translateY(1px);}
+  .ov-btn:focus-visible{outline:2px solid var(--teal);outline-offset:3px;}
+  .ov-key{
+    font-family:var(--mono);
+    font-size:9.5px;
+    letter-spacing:.1em;
+    color:var(--muted);
+  }
+
+  /* ============ 动画 ============ */
+  @keyframes blink{
+    0%,49%{opacity:1;}
+    50%,100%{opacity:.2;}
+  }
+  @keyframes hpFlash{
+    0%,100%{opacity:1;}
+    50%{opacity:.42;}
+  }
+  @keyframes edgePulse{
+    0%,100%{opacity:.68;}
+    50%{opacity:1;}
+  }
+  /* Q弹：带过冲回落的弹性出场 */
+  @keyframes springPop{
+    0%{opacity:0;transform:scale(.55) translateY(26px);}
+    60%{opacity:1;transform:scale(1.08) translateY(-6px);}
+    80%{transform:scale(.965) translateY(2px);}
+    100%{opacity:1;transform:scale(1) translateY(0);}
+  }
+  @keyframes popSoft{
+    0%{opacity:0;transform:translateY(14px) scale(.9);}
+    60%{opacity:1;transform:translateY(-4px) scale(1.03);}
+    82%{transform:translateY(1px) scale(.99);}
+    100%{opacity:1;transform:translateY(0) scale(1);}
+  }
+  @keyframes cubeFloat{
+    0%,100%{transform:translateY(0) scale(1);}
+    50%{transform:translateY(-9px) scale(1.05,.95);}
+  }
+  @keyframes titleFloat{
+    0%,100%{transform:translateY(0);}
+    50%{transform:translateY(-5px);}
+  }
+
+  /* ============ 自适应 ============ */
+  @media (max-width:900px){
+    .hud{left:16px;top:16px;gap:7px;max-width:calc(100vw - 236px);}
+    .hp-track{width:168px;}
+    .minimap{width:196px;right:16px;top:16px;padding:9px 10px 10px;}
+    #mmCanvas{height:118px;}
+  }
+  @media (max-width:640px){
+    .hud{left:12px;top:12px;max-width:calc(100vw - 24px);}
+    .minimap{top:104px;right:10px;width:182px;}
+    #mmCanvas{height:108px;}
+  }
+  @media (max-height:480px){
+    .hud{top:10px;left:12px;gap:5px;}
+    .brand-sub{display:none;}
+    .cube-mark{width:22px;height:22px;}
+    .cube-mark::before{top:5px;right:8px;}
+    .cube-mark::after{top:5px;right:3px;}
+    .minimap{top:10px;right:10px;width:176px;padding:7px 8px 8px;}
+    #mmCanvas{height:96px;}
+    .mm-head{margin-bottom:5px;}
+    .key-legend{display:none;}
+    .overlay-card{padding:18px 20px 16px;border-radius:16px;}
+    .overlay h1{font-size:20px;margin-bottom:6px;}
+    .ov-kicker{margin-bottom:8px;}
+    .overlay p{margin-bottom:14px;font-size:12.5px;line-height:1.6;}
+    .ov-btn{padding:8px 15px;font-size:12.5px;}
+  }
+  @media (max-width:640px) and (max-height:480px){
+    .minimap{top:72px;}
+  }
+  @media (max-width:760px){
+    .home-actions{gap:12px;margin-top:32px;}
+    .home-btn{padding:13px 26px;font-size:14.5px;}
+    .rules-head{padding:16px 16px 12px;}
+    .rules-body{padding:12px 14px 16px;}
+    .rules-list li{grid-template-columns:1fr;gap:2px;font-size:12.5px;}
+    .rules-title{font-size:23px;}
+    .rules-back{padding:8px 14px;font-size:12px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{
+      animation-duration:.001ms !important;
+      animation-iteration-count:1 !important;
+      transition-duration:.001ms !important;
+    }
+  }
+</style>
+</head>
+<body class="is-home">
+<canvas id="game" aria-hidden="true"></canvas>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="hud" id="hud">
+  <div class="brand">
+    <span class="cube-mark" aria-hidden="true"></span>
+    <div>
+      <div class="brand-title">HVQUBE</div>
+      <div class="brand-sub">WINDOW PROTOCOL</div>
+    </div>
+  </div>
+  <div class="level-row">
+    <span class="level-tag" id="levelTag">01 / 08</span>
+    <span class="level-name" id="levelName">窗口之内</span>
+    <span class="state-chip"><span class="state-dot" aria-hidden="true"></span><span id="stateText">窗口内 · 安全</span></span>
+  </div>
+  <div class="hp-row">
+    <span class="hp-label">HP</span>
+    <div class="hp-track" role="progressbar" aria-label="生命值" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="hpTrack">
+      <div class="hp-fill" id="hpFill"></div>
+    </div>
+    <span class="hp-text" id="hpText">100</span>
+  </div>
+  <div class="key-legend" aria-hidden="true">A/D 移动 · SPACE 跳 · R 重开 · F 最大 / G 还原</div>
+</header>
+
+<aside class="minimap" id="mmPanel" aria-hidden="true">
+  <div class="mm-head"><span id="mmTitle">缩略图</span><strong id="mmNote">WINDOW / RED / GREEN / YOU</strong></div>
+  <canvas id="mmCanvas" aria-label="窗口外缩略图：只显示窗口边界、红区、绿区与主角位置"></canvas>
+</aside>
+
+<div class="sign-toast" id="signToast" aria-live="polite"><b>SIGN / 告示</b><span id="signText"></span></div>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="ovTitle" aria-hidden="true">
+  <div class="overlay-card">
+    <div class="ov-kicker" id="ovKicker">PROTOCOL</div>
+    <h1 id="ovTitle">窗口协议</h1>
+    <p id="ovDesc"></p>
+    <div class="ov-actions">
+      <button type="button" class="ov-btn" id="ovBtn">继续</button>
+      <span class="ov-key" id="ovKey">ENTER</span>
+    </div>
+  </div>
+</div>
+
+<div class="home show" id="home" aria-label="窗口协议 主页">
+  <section class="home-main" id="homeMain">
+    <div class="home-cube" aria-hidden="true"></div>
+    <h1 class="home-title">窗口协议</h1>
+    <div class="home-sub">Window Protocol</div>
+    <div class="home-actions">
+      <button type="button" class="home-btn home-btn-primary" id="homeStart">开始游戏</button>
+      <button type="button" class="home-btn" id="homeRules">游戏规则</button>
+    </div>
+    <div class="home-foot">HVQUBE · 以窗口为游戏</div>
+  </section>
+
+  <section class="rules-panel" id="rulesPanel" aria-hidden="true">
+    <div class="rules-card">
+      <div class="rules-head">
+        <div>
+          <div class="rules-kicker">HOW TO PLAY</div>
+          <h2 class="rules-title">游戏规则</h2>
+        </div>
+        <button type="button" class="rules-back" id="rulesBack">返回主页</button>
+      </div>
+      <div class="rules-body">
+        <div class="rules-section">
+          <h3>按键操作</h3>
+          <ul class="rules-list">
+            <li style="--i:0"><span class="keys"><kbd>A</kbd> <kbd>D</kbd> 或 <kbd>←</kbd> <kbd>→</kbd></span><span>左右移动</span></li>
+            <li style="--i:1"><span class="keys"><kbd>空格</kbd> / <kbd>W</kbd> / <kbd>↑</kbd></span><span>跳跃</span></li>
+            <li style="--i:2"><span class="keys"><kbd>R</kbd></span><span>重开本关</span></li>
+            <li style="--i:3"><span class="keys">鼠标拖动标题栏</span><span>移动协议窗口；推到屏幕边缘继续推，地图朝该方向滚动</span></li>
+            <li style="--i:4"><span class="keys">鼠标拖动右下角</span><span>缩放协议窗口</span></li>
+            <li style="--i:5"><span class="keys"><kbd>F</kbd></span><span>窗口最大化：铺满整块屏幕</span></li>
+            <li style="--i:6"><span class="keys"><kbd>G</kbd></span><span>退出最大化：恢复原来的窗口，并自动保证主角仍在窗口内</span></li>
+            <li style="--i:7"><span class="keys"><kbd>Enter</kbd> / <kbd>空格</kbd></span><span>确认弹层里的按钮</span></li>
+          </ul>
+        </div>
+        <div class="rules-section">
+          <h3>游戏玩法</h3>
+          <ul class="rules-list rules-text">
+            <li style="--i:0">协议窗口就是安全区，也是唯一的取景口：窗口之外完全不可见。</li>
+            <li style="--i:1">主角完全在窗口内时安全；在窗口内碰到红区会快速掉血。</li>
+            <li style="--i:2">主角走到窗口外会缓慢流失生命，但红区和绿区在窗口外不会流失。</li>
+            <li style="--i:3">绿区窗口内外都绝对安全；红区在窗口外也安全。</li>
+            <li style="--i:4">终点门也一样：必须完全在窗口内碰到它才算通关。</li>
+            <li style="--i:5">拖住标题栏移动窗口；推到屏幕边缘继续推，镜头会跟着滚动，松手后窗口自动回弹，把前方地图多露出来。</li>
+            <li style="--i:6">窗口越大罩得越多，也越容易罩住红区；窗口越小越灵活，但主角容易跑到窗口外。</li>
+            <li style="--i:7">走到窗口外后主角不可见，右上角出现缩略图定位；踩在窗口外的绿区时，缩略图会额外显示平台。</li>
+            <li style="--i:8">每关开始前需要把浏览器窗口最大化，游戏会自动开始；按 R 可随时重开本关。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ============================================================
+     一、DOM 与常量
+     ============================================================ */
+  const cv = document.getElementById('game');
+  const ctx = cv.getContext('2d');
+  const mmCanvas = document.getElementById('mmCanvas');
+  const mmCtx = mmCanvas.getContext('2d');
+  const mmPanel = document.getElementById('mmPanel');
+  const mmTitle = document.getElementById('mmTitle');
+  const mmNote = document.getElementById('mmNote');
+
+  const hud = document.getElementById('hud');
+  const hpFill = document.getElementById('hpFill');
+  const hpTrack = document.getElementById('hpTrack');
+  const hpText = document.getElementById('hpText');
+  const levelTag = document.getElementById('levelTag');
+  const levelName = document.getElementById('levelName');
+  const stateText = document.getElementById('stateText');
+  const signToast = document.getElementById('signToast');
+  const signText = document.getElementById('signText');
+
+  const overlayEl = document.getElementById('overlay');
+  const ovKicker = document.getElementById('ovKicker');
+  const ovTitle = document.getElementById('ovTitle');
+  const ovDesc = document.getElementById('ovDesc');
+  const ovBtn = document.getElementById('ovBtn');
+  const ovKey = document.getElementById('ovKey');
+
+  const homeEl = document.getElementById('home');
+  const homeStart = document.getElementById('homeStart');
+  const homeRules = document.getElementById('homeRules');
+  const rulesPanel = document.getElementById('rulesPanel');
+  const rulesBack = document.getElementById('rulesBack');
+
+  // 每关开始前必须最大化窗口：最大化后才开始，保证每关的地图生成尺寸完全一致。
+  // 检测方式：浏览器窗口外框达到屏幕可用区域大小（容差 2px，覆盖各系统边框差异）。
+  const MAXIMIZE_TOLERANCE = 2;
+
+  // 主角物理（设计坐标，单位：px / 秒；新关卡再整体缩放）
+  const PH = 26;                 // 主角边长（略大一点）
+  const MOVE_SPEED = 235;
+  const GRAVITY = 1600;
+  const JUMP_V = 640;            // 最大跳高约 128，水平跳距约 188
+  const MAX_FALL = 950;
+  const COYOTE_TIME = 0.09;
+  const JUMP_BUFFER_TIME = 0.12;
+
+  // 伤害规则（每秒）：只掉血，不回血
+  const RED_DPS = 300;           // 窗口内 + 红区：致命
+  const VOID_DPS = 6;            // 窗口外 + 非红区：缓慢流失
+
+  // 设计参考视口尺寸（缩放基准）+ 关卡起始窗口大小
+  const VIEW_DESIGN_W = 1120;
+  const VIEW_DESIGN_H = 700;
+  // 现代关卡使用更宽的视野（相对桌面），同样长度的路需要滚动的次数更少
+  const WIDE_VIEW_W = 1500;
+  const WIDE_VIEW_H = 880;
+  const EDGE_ZONE = 46;          // 玩家进入窗口边缘区时冻结窗口，从而可以走出窗口
+
+  const C = {
+    paper: '#f2efe8',
+    paperDeep: '#e9e4da',
+    panel: '#fbf8f2',
+    ink: '#1c1e21',
+    red: '#e3433e',
+    redDeep: '#b92a27',
+    green: '#3f9d5a',
+    greenDeep: '#2b6e3c',
+    tan: '#c99b6d',
+    tanDeep: '#5b3f27',
+    teal: '#2c8c7d'
+  };
+
+  const LEVEL_NAMES = [
+    '窗口之内',
+    '窗口之外',
+    '时机协议',
+    '漂移走廊',
+    '折返阶梯',
+    '深井回环',
+    '锯齿协议',
+    '终局回路'
+  ];
+  const LEVEL_META = LEVEL_NAMES.map((name, i) => ({
+    tag: String(i + 1).padStart(2, '0') + ' / ' + String(LEVEL_NAMES.length).padStart(2, '0'),
+    name
+  }));
+
+  const DEATH_DESC = {
+    red: '红区只在你位于窗口内时造成伤害。',
+    void: '窗口外，只有红区和绿区里不会流失生命。',
+    fall: '坠出了地图。'
+  };
+
+  const MODE_TEXT = {
+    burn: '窗口内 · 红区',
+    safe: '窗口内 · 安全',
+    cover: '窗口外 · 红区',
+    drain: '窗口外 · 流失',
+    greenIn: '窗口内 · 绿区',
+    greenOut: '窗口外 · 绿区'
+  };
+
+  /* ============================================================
+     二、全局状态
+     ============================================================ */
+  let cssW = 1, cssH = 1, dpr = 1;       // 视口像素尺寸与像素比
+  let mmW = 1, mmH = 1, mmDpr = 1;
+
+  let state = 'menu';                    // menu | playing | dead | clear | waiting
+  let waitKind = null;                   // load | resume
+  let pendingLevel = null;
+  let overlayAction = null;              // next | retry | null
+
+  let level = null;                      // 当前关卡（设计坐标）
+  let levelIndex = 0;
+  let player = null;                     // { x, y, vx, vy, onGround, platform }
+  let hp = 100;
+  let deathReason = 'void';
+  let facing = 1;
+  let jumpBuffer = 0;
+  let coyote = COYOTE_TIME;
+  let hurtPulse = 0;
+  let activeSign = null;         // 当前碰到的告示牌
+
+  // 镜头（设计坐标下的左上角）：屏幕（取景框）显示世界的那一块。
+  // 镜头不会自动跟随主角，只跟“协议窗口”的移动走。
+  let camX = 0, camY = 0;
+
+  // 协议窗口：屏幕坐标（CSS 像素）下的一个矩形，能拖、能缩放。
+  // 它才是真正的“安全区”——windowRect() 由它换算成世界矩形。
+  // 详见下方“六、世界 / 镜头 / 协议窗口”。
+  let winFrame = { x: 0, y: 0, w: 640, h: 380 };
+  let frameDrag = null;           // 拖动中：{ kind: 'move' | 'resize', ... }
+  let frameSnap = null;           // 松手回弹动画：{ fromX, fromY, toX, toY, t }
+  let frameHover = null;          // 指针悬停：'move' | 'resize' | null
+  let frameSaved = null;          // 按 F 最大化之前保存的窗口框，按 G 还原
+  let frameMaxed = false;         // 当前是否处于“窗口最大化”状态
+  let frameTween = null;          // 最大化 / 还原时的快速过渡动画
+
+  // DOM 写入缓存
+  let uiModeCache = null;
+  let uiHpPctCache = -1;
+  let uiHpCache = -1;
+  let uiLowCache = null;
+
+  const pressed = new Set();
+  let lastT = 0;
+
+  /* ============================================================
+     三、小工具
+     ============================================================ */
+  /** 当前浏览器窗口是否已最大化（达到屏幕可用区域大小） */
+  function isWindowMaximized() {
+    const aw = window.screen && window.screen.availWidth;
+    const ah = window.screen && window.screen.availHeight;
+    if (!aw || !ah) return true; // 无法检测的环境直接放行
+    return window.outerWidth >= aw - MAXIMIZE_TOLERANCE &&
+           window.outerHeight >= ah - MAXIMIZE_TOLERANCE;
+  }
+
+  function clamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
+  }
+
+  function rr(c, x, y, w, h, r) {
+    const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+    c.beginPath();
+    c.moveTo(x + rad, y);
+    c.arcTo(x + w, y, x + w, y + h, rad);
+    c.arcTo(x + w, y + h, x, y + h, rad);
+    c.arcTo(x, y + h, x, y, rad);
+    c.arcTo(x, y, x + w, y, rad);
+    c.closePath();
+  }
+
+  function rectsOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
+    return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+  }
+
+  /**
+   * 关键规则：一个矩形必须“完全位于窗口内”才算在窗口内。
+   * 只要有一小部分在窗口外（例如一半在内一半在外），就视为在窗口外。
+   */
+  function isRectFullyInside(x, y, w, h, wx, wy, ww, wh) {
+    return x >= wx && y >= wy && x + w <= wx + ww && y + h <= wy + wh;
+  }
+
+  /**
+   * 当前协议窗口覆盖的世界矩形（判定“窗口内 / 窗口外”只看这个）。
+   * 窗口只是屏幕里的一个框：屏幕坐标 → 世界坐标 = cam + winFrame / scale。
+   */
+  function windowRect() {
+    if (!level) return { x: 0, y: 0, w: 1, h: 1 };
+    const s = level.scale || 1;
+    return { x: camX + winFrame.x / s, y: camY + winFrame.y / s, w: winFrame.w / s, h: winFrame.h / s };
+  }
+
+  function viewSize() {
+    const s = level ? level.scale : 1;
+    return { w: cssW / s, h: cssH / s };
+  }
+
+  /** 主角当前是否完全在协议窗口内（每帧按最新窗口尺寸判定） */
+  function playerInsideNow() {
+    if (!player || !level) return true;
+    const w = windowRect();
+    return isRectFullyInside(player.x, player.y, PH, PH, w.x, w.y, w.w, w.h);
+  }
+
+  /** 主角是否碰到任意红区（红区由多个矩形组合成怪异形状） */
+  function playerTouchingRed() {
+    if (!player || !level) return false;
+    for (const z of level.redRects) {
+      if (rectsOverlap(player.x, player.y, PH, PH, z.x, z.y, z.w, z.h)) return true;
+    }
+    return false;
+  }
+
+  /** 主角是否碰到绿区：绿区在窗口内外都绝对安全 */
+  function playerTouchingGreen() {
+    if (!player || !level) return false;
+    for (const z of level.greenRects || []) {
+      if (rectsOverlap(player.x, player.y, PH, PH, z.x, z.y, z.w, z.h)) return true;
+    }
+    return false;
+  }
+
+  function evaluateZone() {
+    if (!player || !level) return { inside: true, touching: false, green: false };
+    const w = windowRect();
+    const inside = isRectFullyInside(player.x, player.y, PH, PH, w.x, w.y, w.w, w.h);
+    return { inside, touching: playerTouchingRed(), green: playerTouchingGreen() };
+  }
+
+  /** 玩家碰到的告示牌（后画的优先） */
+  function playerTouchSign() {
+    if (!player || !level) return null;
+    const signs = level.signs || [];
+    for (let i = signs.length - 1; i >= 0; i--) {
+      const s = signs[i];
+      if (rectsOverlap(player.x, player.y, PH, PH, s.x, s.y, s.w, s.h)) return s;
+    }
+    return null;
+  }
+
+  /* ============================================================
+     四、关卡搭建辅助
+     ============================================================ */
+  function mkP(x, y, w, h, kind) {
+    return { x, y, w, h, kind: kind || 'ledge' };
+  }
+
+  /** 红区组：矩形列表；组内矩形相邻/重叠，渲染时合并为一个整体形状 */
+  function mkR(list) {
+    return {
+      rects: list.map((r) => Array.isArray(r)
+        ? { x: r[0], y: r[1], w: r[2], h: r[3] }
+        : { x: r.x, y: r.y, w: r.w, h: r.h })
+    };
+  }
+
+  /** 绿区组：与红区同样的怪异形状，但窗口内外都绝对安全 */
+  function mkG(list) {
+    return {
+      rects: list.map((r) => Array.isArray(r)
+        ? { x: r[0], y: r[1], w: r[2], h: r[3] }
+        : { x: r.x, y: r.y, w: r.w, h: r.h })
+    };
+  }
+
+  /** 把红区组、绿区组摊平成碰撞矩形（绿区优先于红区） */
+  function flattenZones(lv) {
+    lv.redRects = [];
+    lv.greenRects = [];
+    for (const g of lv.redGroups || []) {
+      for (const r of g.rects) lv.redRects.push(r);
+    }
+    for (const g of lv.greenGroups || []) {
+      for (const r of g.rects) lv.greenRects.push(r);
+    }
+    return lv;
+  }
+
+  function finishModern(lv) {
+    lv.camFollow = true;
+    lv.killXMin = -260;
+    lv.killXMax = lv.worldW + 300;
+    lv.killY = lv.worldH + 220;
+    return finalizeWin(flattenZones(lv));
+  }
+
+  /** 设置关卡开始时的窗口位置（让起点落在窗口内偏左中） */
+  function finalizeWin(lv) {
+    lv.win = {
+      x: Math.max(0, Math.round(lv.start.x - VIEW_DESIGN_W * 0.32)),
+      y: Math.max(0, Math.round(lv.start.y - VIEW_DESIGN_H * 0.46)),
+      w: VIEW_DESIGN_W,
+      h: VIEW_DESIGN_H
+    };
+    if (!lv.signs) lv.signs = [];
+    return lv;
+  }
+
+  /* ============================================================
+     五、关卡几何
+     - 前三关保留原版布局（以进入时的窗口尺寸为基准生成）
+     - 后五关使用大世界设计坐标，镜头跟随，窗口可缩放
+     ============================================================ */
+  function buildLegacyLevel(index, W, H) {
+    const base = {
+      platforms: [],
+      redGroups: [],
+      scale: 1,
+      camFollow: true,
+      worldW: W + 320,
+      worldH: H,
+      killXMin: -360,
+      killXMax: W + 480,
+      killY: H + 300
+    };
+
+    /* ---------- 第一关：窗口内的红区挡路 ---------- */
+    if (index === 0) {
+      const groundTop = H - 64;
+      const ground = mkP(0, groundTop, W + 320, 64, 'ground');
+      const zoneW = Math.max(92, W * 0.075);
+      const zoneCX = W * 0.56;
+      const zone = { x: zoneCX - zoneW / 2, y: groundTop - 186, w: zoneW, h: 186 };
+      const goalCX = W * 0.875;
+
+      // 绿区放在红墙尽头与终点前：窗口外踩绿区安全，放大窗口后也能安全落脚
+      const exitGreen = { x: zone.x + zone.w + 12, y: groundTop - 46, w: Math.max(96, W * 0.10), h: 46 };
+      const goalGreen = { x: goalCX - 70, y: groundTop - 46, w: 140, h: 46 };
+      base.platforms = [ground];
+      base.redGroups = [mkR([zone])];
+      base.greenGroups = [mkG([exitGreen, goalGreen])];
+      base.goal = { x: goalCX - 16, y: groundTop - 50, w: 32, h: 50 };
+      base.start = { x: W * 0.16, y: groundTop - PH };
+      return finalizeWin(flattenZones(base));
+    }
+
+    /* ---------- 第二关：必经之路在窗口下方的红湖里 ---------- */
+    if (index === 1) {
+      const G = H * 0.46;
+      const S = H - 92;
+      const diff = S - G;
+      const climbCount = Math.max(2, Math.ceil(diff / 95));
+      const climbStep = diff / climbCount;
+
+      const startPlat = mkP(0, G, W * 0.28, 18, 'start');
+      const stone1 = mkP(W * 0.20, S, W * 0.32, 16, 'stone');
+      const stone2 = mkP(W * 0.555, S, W * 0.36, 16, 'stone');
+      // 红湖拆成三段，每段都能被窗口完整看到；段间与末端铺绿区作为安全落脚点
+      const lakeA = { x: W * 0.16, y: H - 128, w: W * 0.22, h: 93 };
+      const lakeB = { x: W * 0.44, y: H - 128, w: W * 0.20, h: 93 };
+      const lakeC = { x: W * 0.70, y: H - 128, w: W * 0.18, h: 93 };
+      const green1 = { x: W * 0.38, y: S - 46, w: W * 0.06, h: 46 };
+      const green2 = { x: W * 0.64, y: S - 46, w: W * 0.06, h: 46 };
+      const green3 = { x: W * 0.88, y: S - 46, w: W * 0.06, h: 46 };
+
+      const climb = [];
+      for (let k = 1; k < climbCount; k++) {
+        climb.push(mkP(W * 0.70, S - k * climbStep, W * 0.14, 16, 'climb'));
+      }
+      const deck = mkP(W * 0.70, G, W * 0.37, 18, 'deck');
+      const goalCX = W * 0.915;
+
+      base.platforms = [startPlat, stone1, stone2, ...climb, deck];
+      base.redGroups = [mkR([lakeA]), mkR([lakeB]), mkR([lakeC])];
+      base.greenGroups = [mkG([green1, green2, green3])];
+      base.goal = { x: goalCX - 16, y: G - 50, w: 32, h: 50 };
+      base.start = { x: W * 0.095, y: G - PH };
+      return finalizeWin(flattenZones(base));
+    }
+
+    /* ---------- 第三关：地面红墙 + 浮阶 + 高台红墙 ---------- */
+    const groundTop = H - 64;
+    const ground = mkP(0, groundTop, W * 0.45, 64, 'ground');
+    const r1W = Math.max(78, W * 0.07);
+    const r1 = { x: W * 0.22, y: groundTop - 190, w: r1W, h: 190 };
+
+    // 第三关整体压低：高台与浮阶的落差调小（原来 0.5H/230~345 太高，整张图竖得太长）
+    const rise = clamp(H * 0.36, 190, 250);
+    const deckY = groundTop - rise;
+    const stepW = Math.max(84, W * 0.085);
+    // 只保留两级浮阶：原来第三级与高台同高且横向重合，是冗余平台，已删除
+    const stepFactors = [0.50, 0.585];
+    const steps = stepFactors.map((f, i) => mkP(
+      f * W - stepW / 2,
+      groundTop - (i + 1) * rise / 3,
+      stepW,
+      16,
+      'ledge'
+    ));
+
+    const deck = mkP(W * 0.70, deckY, W * 0.37, 18, 'deck');
+    const goalCX = W * 0.92;
+    // 第二道红墙原本紧贴终点，已移除；红区只在地面第一段，出口前留出大片绿区
+    const exitGreen = { x: r1.x + r1W + 14, y: groundTop - 46, w: Math.max(96, W * 0.11), h: 46 };
+    const goalGreen = { x: goalCX - 84, y: deckY - 46, w: 168, h: 46 };
+
+    base.platforms = [ground, ...steps, deck];
+    base.redGroups = [mkR([r1])];
+    base.greenGroups = [mkG([exitGreen, goalGreen])];
+    base.goal = { x: goalCX - 16, y: deckY - 50, w: 32, h: 50 };
+    base.start = { x: W * 0.08, y: groundTop - PH };
+    return finalizeWin(flattenZones(base));
+  }
+
+  function buildModernLevel(index) {
+    /* ---------- 第四关：漂移走廊 ---------- */
+    if (index === 3) {
+      const platforms = [
+        mkP(0, 1080, 680, 80, 'ground'),
+        mkP(760, 1160, 130, 16),
+        mkP(960, 1220, 130, 16),
+        mkP(1160, 1280, 130, 16),
+        mkP(1350, 1360, 1150, 80, 'deck'),
+        mkP(2510, 1268, 150, 16),
+        mkP(2460, 1176, 150, 16),
+        mkP(2510, 1084, 150, 16),
+        mkP(2460, 992, 150, 16),
+        mkP(1620, 900, 770, 18, 'deck')
+      ];
+      // 红区全部拆成可被窗口完整容纳的小段；段间与末端铺绿区
+      const redGroups = [
+        mkR([[384, 840, 40, 240], [424, 840, 96, 28], [424, 900, 72, 26]]),
+        mkR([[740, 1120, 170, 40]]),
+        mkR([[900, 1180, 190, 40]]),
+        mkR([[1110, 1240, 180, 40]]),
+        mkR([[1360, 1300, 220, 60]]),
+        mkR([[1700, 1300, 220, 60]]),
+        mkR([[2040, 1300, 220, 60]]),
+        mkR([[2430, 1106, 260, 276], [2420, 1014, 240, 292], [2430, 922, 240, 294], [2430, 830, 240, 274], [2340, 892, 160, 98]]),
+        mkR([[2070, 700, 34, 200], [2104, 716, 78, 26], [2104, 800, 58, 24]])
+      ];
+      const greenGroups = [
+        mkG([[540, 1034, 120, 46], [1580, 1314, 120, 46], [1920, 1314, 120, 46], [2280, 1314, 140, 46]]),
+        mkG([[2180, 854, 120, 46], [1630, 854, 130, 46]])
+      ];
+      return finishModern({
+        worldW: 3100, worldH: 2100, platforms, redGroups, greenGroups,
+        goal: { x: 1680, y: 850, w: 32, h: 50 },
+        start: { x: 110, y: 1054 }
+      });
+    }
+
+    /* ---------- 第五关：折返阶梯 ---------- */
+    if (index === 4) {
+      const platforms = [
+        mkP(0, 1080, 360, 80, 'ground'),
+        mkP(440, 1140, 120, 16),
+        mkP(630, 1200, 120, 16),
+        mkP(820, 1260, 120, 16),
+        mkP(1010, 1320, 120, 16),
+        mkP(1200, 1420, 1100, 70, 'deck')
+      ];
+      const climbX = [1960, 1910, 1960, 1910, 1960];
+      const climbY = [1328, 1236, 1144, 1052, 960];
+      for (let k = 0; k < 5; k++) platforms.push(mkP(climbX[k], climbY[k], 140, 16));
+      platforms.push(mkP(1300, 880, 1340, 18, 'deck'));
+
+      const redGroups = [
+        mkR([[236, 820, 30, 260], [266, 836, 74, 24], [266, 926, 54, 22], [266, 1000, 88, 24]]),
+        mkR([[430, 1116, 150, 24]]),
+        mkR([[565, 1176, 200, 24]]),
+        mkR([[815, 1236, 170, 24]]),
+        mkR([[1000, 1296, 140, 24]]),
+        mkR([[1145, 1396, 200, 24]]),
+        mkR([[1445, 1396, 200, 24]]),
+        mkR([[1745, 1396, 200, 24]]),
+        mkR([[1940, 1166, 180, 274], [1890, 1074, 230, 274], [1940, 982, 180, 274], [1890, 890, 230, 274], [1940, 798, 180, 274], [2030, 872, 190, 90], [2260, 872, 190, 90]])
+      ];
+      const greenGroups = [
+        mkG([[350, 1034, 110, 46], [1345, 1396, 100, 24], [1645, 1396, 100, 24], [1960, 1282, 90, 46]]),
+        mkG([[2470, 834, 140, 46], [1320, 834, 140, 46]])
+      ];
+      return finishModern({
+        worldW: 3200, worldH: 2100, platforms, redGroups, greenGroups,
+        goal: { x: 1360, y: 830, w: 32, h: 50 },
+        start: { x: 90, y: 1054 }
+      });
+    }
+
+    /* ---------- 第六关：深井回环 ---------- */
+    if (index === 5) {
+      const platforms = [
+        mkP(0, 1080, 360, 80, 'ground'),
+        mkP(440, 1140, 130, 16),
+        mkP(630, 1200, 130, 16),
+        mkP(820, 1260, 130, 16),
+        mkP(1010, 1320, 130, 16),
+        mkP(1200, 1420, 760, 70, 'deck'),
+        mkP(2030, 1500, 140, 16),
+        mkP(2240, 1580, 140, 16),
+        mkP(2450, 1660, 140, 16),
+        mkP(2660, 1740, 140, 16),
+        mkP(2830, 1840, 900, 70, 'deck'),
+        mkP(1840, 850, 2080, 18, 'deck'),
+        mkP(1640, 770, 140, 16),
+        mkP(1420, 690, 140, 16),
+        mkP(1200, 610, 140, 16),
+        mkP(860, 560, 360, 18, 'deck')
+      ];
+      for (let k = 1; k <= 10; k++) {
+        platforms.push(mkP(k % 2 === 1 ? 3460 : 3550, 1840 - 92 * k, 150, 16));
+      }
+
+      const ladderRects = [];
+      for (let k = 1; k <= 10; k++) {
+        const y = 1840 - 92 * k;
+        ladderRects.push([k % 2 === 1 ? 3440 : 3530, y - 162, k % 2 === 1 ? 210 : 200, 280]);
+      }
+      for (const seg of [[2350, 842, 320, 100], [2750, 842, 320, 100], [3150, 842, 320, 100], [3550, 842, 180, 100]]) {
+        ladderRects.push(seg);
+      }
+
+      const redGroups = [
+        mkR([[236, 800, 36, 280], [272, 812, 84, 24], [272, 900, 58, 22], [272, 1000, 70, 22]]),
+        mkR([[440, 1120, 150, 20]]),
+        mkR([[565, 1176, 200, 24]]),
+        mkR([[805, 1236, 180, 24]]),
+        mkR([[1000, 1296, 140, 24]]),
+        mkR([[1145, 1396, 190, 24]]),
+        mkR([[1405, 1396, 190, 24]]),
+        mkR([[1665, 1396, 190, 24]]),
+        mkR([[2020, 1340, 230, 270], [2230, 1410, 230, 285], [2440, 1490, 230, 285], [2650, 1560, 210, 290], [2820, 1580, 230, 260], [3090, 1580, 200, 260]]),
+        mkR(ladderRects),
+        mkR([[2108, 666, 36, 184], [2144, 678, 78, 24], [2144, 762, 56, 22]])
+      ];
+      const greenGroups = [
+        mkG([[350, 1034, 110, 46], [1335, 1396, 70, 24], [1595, 1396, 70, 24], [1870, 1396, 80, 24], [3360, 1796, 140, 44]]),
+        mkG([[2180, 826, 120, 44], [870, 516, 150, 44]])
+      ];
+      return finishModern({
+        worldW: 4200, worldH: 2400, platforms, redGroups, greenGroups,
+        goal: { x: 900, y: 510, w: 32, h: 50 },
+        start: { x: 95, y: 1054 }
+      });
+    }
+
+    /* ---------- 第七关：锯齿协议 ---------- */
+    if (index === 6) {
+      const platforms = [
+        mkP(0, 1080, 360, 80, 'ground'),
+        mkP(440, 1150, 120, 16),
+        mkP(620, 1215, 120, 16),
+        mkP(800, 1280, 120, 16),
+        mkP(980, 1345, 120, 16),
+        mkP(1140, 1440, 2300, 70, 'deck'),
+        mkP(3510, 1500, 140, 16),
+        mkP(3720, 1560, 140, 16),
+        mkP(3930, 1620, 140, 16),
+        mkP(4140, 1680, 140, 16),
+        mkP(4350, 1740, 140, 16),
+        mkP(4520, 1800, 1150, 70, 'deck'),
+        mkP(1850, 800, 3860, 18, 'deck'),
+        mkP(1660, 720, 130, 16),
+        mkP(1450, 640, 130, 16),
+        mkP(1240, 560, 130, 16),
+        mkP(880, 500, 380, 18, 'deck')
+      ];
+      for (let k = 1; k <= 10; k++) {
+        platforms.push(mkP(k % 2 === 1 ? 5400 : 5550, 1800 - 92 * k, 140, 16));
+      }
+
+      const ladderRects = [];
+      for (let k = 1; k <= 10; k++) {
+        const y = 1800 - 92 * k;
+        ladderRects.push([k % 2 === 1 ? 5400 : 5550, y - 162, 170, 290]);
+      }
+      for (const seg of [[2360, 792, 320, 100], [2760, 792, 320, 100], [3160, 792, 320, 100], [3560, 792, 320, 100], [3960, 792, 320, 100], [4360, 792, 180, 100], [4540, 792, 180, 100]]) {
+        ladderRects.push(seg);
+      }
+
+      const redGroups = [
+        mkR([[236, 800, 36, 280], [272, 812, 84, 24], [272, 900, 58, 22], [272, 1000, 70, 22]]),
+        mkR([
+          [430, 1126, 140, 24], [560, 1191, 200, 24], [790, 1256, 180, 24], [970, 1321, 150, 24],
+          [1140, 1416, 280, 24], [1520, 1416, 280, 24], [1900, 1416, 280, 24],
+          [2280, 1416, 280, 24], [2660, 1416, 280, 24],
+          [1260, 1480, 90, 130], [1560, 1480, 60, 150], [1880, 1480, 100, 110],
+          [2240, 1480, 80, 150], [2620, 1480, 70, 120]
+        ]),
+        mkR([[3500, 1335, 230, 275], [3710, 1390, 230, 280], [3920, 1445, 230, 285], [4130, 1495, 230, 300], [4340, 1540, 200, 310], [4510, 1560, 280, 300], [4870, 1560, 280, 300], [5230, 1560, 170, 300]]),
+        mkR(ladderRects),
+        mkR([[2106, 620, 36, 180], [2142, 632, 78, 24], [2142, 716, 56, 22]])
+      ];
+      const greenGroups = [
+        mkG([[350, 1034, 110, 46], [1420, 1416, 100, 24], [1800, 1416, 100, 24], [2180, 1416, 100, 24], [2560, 1416, 100, 24], [2980, 1416, 140, 24], [5420, 1776, 140, 24]]),
+        mkG([[2200, 776, 120, 24], [4780, 776, 140, 24], [890, 476, 140, 24]])
+      ];
+      return finishModern({
+        worldW: 6000, worldH: 2200, platforms, redGroups, greenGroups,
+        goal: { x: 920, y: 450, w: 32, h: 50 },
+        start: { x: 95, y: 1054 }
+      });
+    }
+
+    /* ---------- 第八关：终局回路 ---------- */
+    const platforms = [
+      mkP(0, 1080, 380, 80, 'ground'),
+      mkP(460, 1150, 124, 16),
+      mkP(650, 1215, 124, 16),
+      mkP(840, 1280, 124, 16),
+      mkP(1030, 1345, 124, 16),
+      mkP(1210, 1430, 760, 70, 'deck'),
+      mkP(2040, 1510, 140, 16),
+      mkP(2250, 1600, 140, 16),
+      mkP(2460, 1690, 140, 16),
+      mkP(2670, 1780, 140, 16),
+      mkP(2880, 1870, 140, 16),
+      mkP(3090, 1960, 140, 16),
+      mkP(3260, 2060, 1350, 70, 'deck'),
+      mkP(1800, 876, 2800, 18, 'deck'),
+      mkP(1620, 790, 130, 16),
+      mkP(1420, 700, 130, 16),
+      mkP(1220, 610, 130, 16),
+      mkP(760, 540, 420, 18, 'deck')
+    ];
+    for (let k = 1; k <= 12; k++) {
+      platforms.push(mkP(k % 2 === 1 ? 4320 : 4410, 2060 - 92 * k, 150, 16));
+    }
+
+    const ladderRects = [];
+    for (let k = 1; k <= 12; k++) {
+      const y = 2060 - 92 * k;
+      ladderRects.push([k % 2 === 1 ? 4300 : 4390, y - 162, 200, 290]);
+    }
+    for (const seg of [[2350, 868, 300, 90], [2730, 868, 300, 90], [3110, 868, 300, 90], [3490, 868, 300, 90]]) {
+      ladderRects.push(seg);
+    }
+
+    const redGroups = [
+      mkR([[250, 840, 34, 240], [284, 840, 90, 24], [284, 884, 64, 22], [284, 972, 82, 22], [190, 840, 60, 22]]),
+      mkR([[450, 1126, 150, 24]]),
+      mkR([[580, 1191, 210, 24]]),
+      mkR([[820, 1256, 180, 24]]),
+      mkR([[1010, 1321, 140, 24]]),
+      mkR([[1140, 1406, 270, 24]]),
+      mkR([[1450, 1406, 270, 24]]),
+      mkR([
+        [2030, 1350, 220, 265], [2240, 1435, 230, 280], [2450, 1520, 225, 285], [2660, 1605, 220, 290],
+        [2870, 1690, 220, 290], [3080, 1775, 185, 295],
+        [3250, 1816, 240, 244], [3570, 1816, 240, 244], [3890, 1816, 240, 244], [4210, 1816, 240, 244]
+      ]),
+      mkR(ladderRects),
+      mkR([[2110, 690, 36, 186], [2146, 702, 82, 24], [2146, 786, 58, 22]])
+    ];
+    const greenGroups = [
+      mkG([[470, 1106, 110, 44], [1730, 1406, 120, 24], [4470, 2016, 140, 44]]),
+      mkG([[2220, 832, 120, 44], [3820, 832, 140, 44], [770, 496, 140, 44]])
+    ];
+    return finishModern({
+      worldW: 4900, worldH: 2500, platforms, redGroups, greenGroups,
+      goal: { x: 810, y: 490, w: 32, h: 50 },
+      start: { x: 100, y: 1054 }
+    });
+  }
+
+  /* ============================================================
+     六、世界 / 镜头 / 协议窗口（三层分离）
+     - 世界：固定的大地图（设计坐标 × level.scale = 屏幕 CSS 像素）
+     - 镜头：屏幕显示世界的那一块。不会自动跟随主角，只跟“协议窗口”的移动走
+     - 协议窗口：屏幕里一扇能拖、能缩放的窗口框（winFrame，屏幕坐标）。
+       它就是安全区：windowRect() 由它换算成世界矩形，红/绿区、虚空、终点判定只认它
+     - 拖窗口：框在屏幕里自由滑动；被推到屏幕边缘还继续推，框钉在边缘、镜头朝那个方向滚，
+       地图从另一侧滑进来（滚到底了就往回推；要滚很远就反复推—松手—再推）
+     - 松手回弹：靠近屏幕边缘松手，框会自动滑回舒适边距内，并且“窗口的世界位置不变”：
+       多出来的位移全部补给镜头 → 正前方自动多露出一截地图，解决“要到的地方挤在屏幕边缘”
+     ============================================================ */
+  const SCROLL_MARGIN = 520;        // 地图边界外允许镜头多滚出的余量
+  const FRAME_TITLE_H = 30;         // 窗口标题栏高度（可拖动区域）
+  const FRAME_MIN_W = 340;          // 窗口最小宽
+  const FRAME_MIN_H = 220;          // 窗口最小高
+  const FRAME_EDGE_KEEP = 24;       // 窗口与屏幕边缘之间始终保留的距离
+  const FRAME_GRIP = 22;            // 右下角缩放手柄的感应范围
+  const SNAP_DURATION = 0.28;       // 松手回弹时长（秒）
+
+  function camLimits() {
+    const v = viewSize();
+    return {
+      minX: -SCROLL_MARGIN,
+      maxX: Math.max(-SCROLL_MARGIN, level.worldW - v.w + SCROLL_MARGIN),
+      minY: -SCROLL_MARGIN,
+      maxY: Math.max(-SCROLL_MARGIN, level.worldH - v.h + SCROLL_MARGIN)
+    };
+  }
+
+  /** 舒适边距：窗口不该贴着屏幕边缘停着，至少离屏幕边这么远 */
+  function comfortBand() {
+    return clamp(Math.round(Math.min(cssW, cssH) * 0.07), 26, 64);
+  }
+
+  /** 进入关卡时窗口的默认大小（约为屏幕的 6 成，带上下限） */
+  function defaultFrameSize() {
+    const maxW = Math.max(160, cssW - FRAME_EDGE_KEEP * 2);
+    const maxH = Math.max(140, cssH - FRAME_EDGE_KEEP * 2);
+    return {
+      w: clamp(Math.round(cssW * 0.58), Math.min(FRAME_MIN_W, maxW), Math.min(1024, maxW)),
+      h: clamp(Math.round(cssH * 0.62), Math.min(FRAME_MIN_H, maxH), Math.min(660, maxH))
+    };
+  }
+
+  /** 按关卡起点把窗口摆到屏幕里舒服的位置，并保证起点完整落在窗口内 */
+  function resetFrameAtStart() {
+    const s = level.scale || 1;
+    const sz = defaultFrameSize();
+    winFrame.w = sz.w;
+    winFrame.h = sz.h;
+    const psx = (level.start.x - camX) * s;
+    const psy = (level.start.y - camY) * s;
+    const spanX = Math.max(0, cssW - winFrame.w);
+    const spanY = Math.max(0, cssH - winFrame.h);
+    // 初始位置同样不贴屏幕边：至少留出舒适边距
+    const bx = Math.min(comfortBand(), spanX / 2);
+    const by = Math.min(comfortBand(), spanY / 2);
+    winFrame.x = clamp(Math.round(psx - winFrame.w * 0.32), bx, spanX - bx);
+    winFrame.y = clamp(Math.round(psy - winFrame.h * 0.46), by, spanY - by);
+    // 兜底：起点（含一点余量）必须完整落在窗口里
+    const psz = PH * s;
+    const pad = 18;
+    // 初始摆放尽量避开左上角 HUD 卡片（约 300×140），别把标题栏压住
+    if (winFrame.x < 320 && winFrame.y < 146) {
+      const ny = Math.min(146, spanY);
+      if (psy - pad >= ny && psy + psz + pad <= ny + winFrame.h) winFrame.y = ny;
+    }
+    if (psx - pad < winFrame.x) winFrame.x = clamp(Math.floor(psx - pad), 0, spanX);
+    if (psx + psz + pad > winFrame.x + winFrame.w) winFrame.x = clamp(Math.ceil(psx + psz + pad - winFrame.w), 0, spanX);
+    if (psy - pad < winFrame.y) winFrame.y = clamp(Math.floor(psy - pad), 0, spanY);
+    if (psy + psz + pad > winFrame.y + winFrame.h) winFrame.y = clamp(Math.ceil(psy + psz + pad - winFrame.h), 0, spanY);
+    frameDrag = null;
+    frameSnap = null;
+    frameHover = null;
+    frameSaved = null;
+    frameMaxed = false;
+    frameTween = null;
+    cv.style.cursor = 'default';
+  }
+
+  /** 浏览器窗口尺寸变化时：把协议窗口收进屏幕、把镜头收回地图范围 */
+  function fitFrameToScreen() {
+    if (frameTween) {
+      // 过渡到一半遇上缩放：直接落到目标框，再按新屏幕尺寸整理
+      winFrame.x = frameTween.to.x;
+      winFrame.y = frameTween.to.y;
+      winFrame.w = frameTween.to.w;
+      winFrame.h = frameTween.to.h;
+      frameTween = null;
+    }
+    if (frameMaxed) {
+      winFrame.x = 0;
+      winFrame.y = 0;
+      winFrame.w = cssW;
+      winFrame.h = cssH;
+    } else {
+      const maxW = Math.max(120, cssW - FRAME_EDGE_KEEP * 2);
+      const maxH = Math.max(120, cssH - FRAME_EDGE_KEEP * 2);
+      winFrame.w = clamp(winFrame.w, Math.min(FRAME_MIN_W, maxW), maxW);
+      winFrame.h = clamp(winFrame.h, Math.min(FRAME_MIN_H, maxH), maxH);
+      winFrame.x = clamp(winFrame.x, 0, Math.max(0, cssW - winFrame.w));
+      winFrame.y = clamp(winFrame.y, 0, Math.max(0, cssH - winFrame.h));
+    }
+    if (level) {
+      const lim = camLimits();
+      camX = clamp(camX, lim.minX, lim.maxX);
+      camY = clamp(camY, lim.minY, lim.maxY);
+    }
+    frameDrag = null;
+    frameSnap = null;
+    frameHover = null;
+    cv.style.cursor = 'default';
+  }
+
+  /**
+   * 保持“窗口的世界矩形”不变，把窗口在屏幕上平移 (dx, dy)：镜头反向补偿。
+   * 回弹动画用它：窗口在屏幕上滑回舒适区，镜头顺势多走一截，把前方地图露出来。
+   */
+  function shiftFrameKeepWorld(dx, dy) {
+    if (!level) return;
+    const s = level.scale || 1;
+    const wx = camX + winFrame.x / s;
+    const wy = camY + winFrame.y / s;
+    const lim = camLimits();
+    camX = clamp(camX - dx / s, lim.minX, lim.maxX);
+    camY = clamp(camY - dy / s, lim.minY, lim.maxY);
+    winFrame.x = (wx - camX) * s;
+    winFrame.y = (wy - camY) * s;
+  }
+
+  /** 松手后：如果窗口还停在屏幕边缘带里，就滑回舒适边距内 */
+  function startFrameSnap() {
+    const b = comfortBand();
+    const spanX = Math.max(0, cssW - winFrame.w);
+    const spanY = Math.max(0, cssH - winFrame.h);
+    const tx = spanX <= b * 2 ? clamp(winFrame.x, 0, spanX) : clamp(winFrame.x, b, spanX - b);
+    const ty = spanY <= b * 2 ? clamp(winFrame.y, 0, spanY) : clamp(winFrame.y, b, spanY - b);
+    if (Math.abs(tx - winFrame.x) < 0.5 && Math.abs(ty - winFrame.y) < 0.5) { frameSnap = null; return; }
+    frameSnap = { fromX: winFrame.x, fromY: winFrame.y, toX: tx, toY: ty, t: 0 };
+  }
+
+  function updateFrameSnap(dt) {
+    if (!frameSnap || frameDrag) return;
+    frameSnap.t = Math.min(1, frameSnap.t + dt / SNAP_DURATION);
+    const e = 1 - Math.pow(1 - frameSnap.t, 3);
+    const nx = frameSnap.fromX + (frameSnap.toX - frameSnap.fromX) * e;
+    const ny = frameSnap.fromY + (frameSnap.toY - frameSnap.fromY) * e;
+    shiftFrameKeepWorld(nx - winFrame.x, ny - winFrame.y);
+    if (frameSnap.t >= 1) frameSnap = null;
+  }
+
+  /* ---------- F / G：窗口最大化（铺满屏幕）与还原 ---------- */
+  const FRAME_TWEEN_DURATION = 0.18;   // 最大化 / 还原的快速过渡时长（秒）
+
+  function canUseFrameShortcuts() {
+    return state === 'playing' && !!level && !!player && !frameTween;
+  }
+
+  function updateFrameTween(dt) {
+    if (!frameTween) return;
+    frameTween.t = Math.min(1, frameTween.t + dt / FRAME_TWEEN_DURATION);
+    const e = 1 - Math.pow(1 - frameTween.t, 3);
+    const a = frameTween.from, b = frameTween.to;
+    winFrame.x = a.x + (b.x - a.x) * e;
+    winFrame.y = a.y + (b.y - a.y) * e;
+    winFrame.w = a.w + (b.w - a.w) * e;
+    winFrame.h = a.h + (b.h - a.h) * e;
+    if (frameTween.t >= 1) frameTween = null;
+  }
+
+  /** F：协议窗口快速铺满整块屏幕（最大化镜头视野），之前的大小与位置存起来给 G 还原 */
+  function maximizeFrame() {
+    if (!canUseFrameShortcuts() || frameMaxed) return;
+    frameSaved = { x: winFrame.x, y: winFrame.y, w: winFrame.w, h: winFrame.h };
+    frameMaxed = true;
+    frameDrag = null;
+    frameSnap = null;
+    frameHover = null;
+    cv.style.cursor = 'default';
+    startFrameTween({ x: 0, y: 0, w: cssW, h: cssH });
+  }
+
+  /**
+   * G：退出最大化，恢复按 F 之前的窗口大小与位置。
+   * 硬性保证：整个过程中主角始终完全在窗口内——
+   *   1) 如果主角在最大化期间走出了屏幕，先微调镜头把他带回屏幕内；
+   *   2) 恢复后的窗口若罩不住主角，就自动挪位置 / 必要时放大，保证罩住主角。
+   * 过渡用左/上/宽/高的线性插值：起止两个框都罩住主角，过程也一定罩住。
+   */
+  function restoreFrame() {
+    if (!canUseFrameShortcuts() || !frameMaxed) return;
+    const saved = frameSaved || { x: 0, y: 0, w: defaultFrameSize().w, h: defaultFrameSize().h };
+    const s = level.scale || 1;
+    const psz = PH * s;
+    const padX = 22;
+    const padTop = FRAME_TITLE_H + 14;   // 窗口顶部给标题栏留出不遮挡主角的余量
+    const padBottom = 22;
+
+    // 1) 镜头微调：把主角拉回屏幕内（含边距）
+    let px = (player.x - camX) * s;
+    let py = (player.y - camY) * s;
+    let dxCam = 0, dyCam = 0;
+    if (px < padX) dxCam += (px - padX) / s;
+    else if (px + psz > cssW - padX) dxCam += (px + psz - (cssW - padX)) / s;
+    if (py < padTop) dyCam += (py - padTop) / s;
+    else if (py + psz > cssH - padBottom) dyCam += (py + psz - (cssH - padBottom)) / s;
+    if (dxCam !== 0 || dyCam !== 0) {
+      camX += dxCam;
+      camY += dyCam;
+      const lim = camLimits();
+      camX = clamp(camX, lim.minX, lim.maxX);
+      camY = clamp(camY, lim.minY, lim.maxY);
+      px = (player.x - camX) * s;
+      py = (player.y - camY) * s;
+    }
+
+    // 2) 目标窗口尺寸：至少能装下主角（带内边距），其余尊重保存的原尺寸
+    const minW = Math.min(cssW, psz + padX * 2);
+    const minH = Math.min(cssH, psz + padTop + padBottom);
+    const tw = Math.min(cssW, Math.max(saved.w, minW));
+    const th = Math.min(cssH, Math.max(saved.h, minH));
+
+    // 3) 目标位置：优先回到原位置，但必须完整罩住主角
+    let tx, ty;
+    const loX = Math.max(0, px + psz + padX - tw);
+    const hiX = Math.min(cssW - tw, px - padX);
+    if (loX <= hiX) tx = clamp(saved.x, loX, hiX);
+    else tx = clamp(px + psz / 2 - tw / 2, 0, Math.max(0, cssW - tw));
+    const loY = Math.max(0, py + psz + padBottom - th);
+    const hiY = Math.min(cssH - th, py - padTop);
+    if (loY <= hiY) ty = clamp(saved.y, loY, hiY);
+    else ty = clamp(py + psz / 2 - th / 2, 0, Math.max(0, cssH - th));
+
+    frameMaxed = false;
+    frameSaved = null;
+    frameDrag = null;
+    frameSnap = null;
+    frameHover = null;
+    cv.style.cursor = 'default';
+    startFrameTween({ x: tx, y: ty, w: tw, h: th });
+  }
+
+  function startFrameTween(to) {
+    frameTween = {
+      from: { x: winFrame.x, y: winFrame.y, w: winFrame.w, h: winFrame.h },
+      to: { x: to.x, y: to.y, w: to.w, h: to.h },
+      t: 0
+    };
+  }
+
+  function frameHitTest(x, y) {
+    if (x < winFrame.x || x > winFrame.x + winFrame.w || y < winFrame.y || y > winFrame.y + winFrame.h) return null;
+    if (x >= winFrame.x + winFrame.w - FRAME_GRIP && y >= winFrame.y + winFrame.h - FRAME_GRIP) return 'resize';
+    if (y <= winFrame.y + FRAME_TITLE_H) return 'move';
+    return null;
+  }
+
+  function setCursorFor(hit, dragging) {
+    let c = 'default';
+    if (dragging) c = frameDrag && frameDrag.kind === 'resize' ? 'nwse-resize' : 'grabbing';
+    else if (hit === 'resize') c = 'nwse-resize';
+    else if (hit === 'move') c = 'grab';
+    if (cv.style.cursor !== c) cv.style.cursor = c;
+  }
+
+  function canDragFrame() {
+    return state === 'playing' && !!level && !!player && !frameMaxed && !frameTween;
+  }
+
+  function onPointerDown(e) {
+    if (!canDragFrame()) return;
+    if (e.button != null && e.button !== 0) return;
+    const hit = frameHitTest(e.clientX, e.clientY);
+    if (!hit) return;
+    e.preventDefault();
+    frameSnap = null;
+    if (hit === 'move') {
+      frameDrag = { kind: 'move', pid: e.pointerId, px: e.clientX, py: e.clientY,
+                    fx: winFrame.x, fy: winFrame.y, camX: camX, camY: camY };
+    } else {
+      frameDrag = { kind: 'resize', pid: e.pointerId, px: e.clientX, py: e.clientY,
+                    fw: winFrame.w, fh: winFrame.h };
+    }
+    frameHover = hit;
+    setCursorFor(hit, true);
+    try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+  }
+
+  function onPointerMove(e) {
+    if (!frameDrag) {
+      const hit = canDragFrame() ? frameHitTest(e.clientX, e.clientY) : null;
+      frameHover = hit;
+      setCursorFor(hit, false);
+      return;
+    }
+    if (e.pointerId !== frameDrag.pid || !level) return;
+    if (frameDrag.kind === 'resize') {
+      const nw = frameDrag.fw + (e.clientX - frameDrag.px);
+      const nh = frameDrag.fh + (e.clientY - frameDrag.py);
+      winFrame.w = clamp(nw, Math.min(FRAME_MIN_W, cssW - winFrame.x), Math.max(1, cssW - winFrame.x));
+      winFrame.h = clamp(nh, Math.min(FRAME_MIN_H, cssH - winFrame.y), Math.max(1, cssH - winFrame.y));
+      return;
+    }
+    // 拖动窗口：框想跟着指针走；超出屏幕的部分转成镜头滚动，框钉在屏幕边缘
+    const s = level.scale || 1;
+    const spanX = Math.max(0, cssW - winFrame.w);
+    const spanY = Math.max(0, cssH - winFrame.h);
+    const wantX = frameDrag.fx + (e.clientX - frameDrag.px);
+    const wantY = frameDrag.fy + (e.clientY - frameDrag.py);
+    let ex = 0, ey = 0;
+    if (wantX < 0) ex = wantX; else if (wantX > spanX) ex = wantX - spanX;
+    if (wantY < 0) ey = wantY; else if (wantY > spanY) ey = wantY - spanY;
+    const lim = camLimits();
+    camX = clamp(frameDrag.camX + ex / s, lim.minX, lim.maxX);
+    camY = clamp(frameDrag.camY + ey / s, lim.minY, lim.maxY);
+    // 镜头实际走了多少，就从框的目标位置里扣掉（换算成屏幕像素）→ 框被钉在屏幕边缘
+    const appliedX = (camX - frameDrag.camX) * s;
+    const appliedY = (camY - frameDrag.camY) * s;
+    winFrame.x = clamp(wantX - appliedX, 0, spanX);
+    winFrame.y = clamp(wantY - appliedY, 0, spanY);
+  }
+
+  function endFrameDrag(e) {
+    if (!frameDrag) return;
+    if (e && e.pointerId != null && e.pointerId !== frameDrag.pid) return;
+    const wasMove = frameDrag.kind === 'move';
+    const pid = frameDrag.pid;
+    frameDrag = null;
+    try { cv.releasePointerCapture(pid); } catch (_) {}
+    if (wasMove && state === 'playing') startFrameSnap();
+    if (e && e.clientX != null) {
+      const hit = canDragFrame() ? frameHitTest(e.clientX, e.clientY) : null;
+      frameHover = hit;
+      setCursorFor(hit, false);
+    } else {
+      frameHover = null;
+      setCursorFor(null, false);
+    }
+  }
+
+  /* ============================================================
+     七、关卡流程：开始 / 重开 / 死亡 / 通关
+     ============================================================ */
+  function resetUiCaches() {
+    uiModeCache = null;
+    uiHpPctCache = -1;
+    uiHpCache = -1;
+    uiLowCache = null;
+    activeSign = null;
+    signToast.classList.remove('show');
+    signText.textContent = '';
+    mmTitle.textContent = '缩略图';
+    mmNote.textContent = 'WINDOW / RED / GREEN / YOU';
+    mmCanvas.setAttribute('aria-label', '窗口外缩略图：只显示窗口边界、红区、绿区与主角位置');
+  }
+
+  function resetPlayer() {
+    player = {
+      x: level.start.x,
+      y: level.start.y,
+      vx: 0,
+      vy: 0,
+      onGround: true,
+      platform: null
+    };
+    hp = 100;
+    facing = 1;
+    jumpBuffer = 0;
+    coyote = COYOTE_TIME;
+    hurtPulse = 0;
+    pressed.clear();
+    resetUiCaches();
+  }
+
+  /** 进入指定关卡；窗口过小则先等待放大 */
+  function startLevel(index) {
+    const total = LEVEL_META.length;
+    const idx = ((index % total) + total) % total;
+
+    // 每关开始之前：窗口必须最大化。最大化后游戏自动开始，
+    // 这样每一关、每一次都在相同尺寸下生成地图，位置严格一致。
+    if (!isWindowMaximized()) {
+      pendingLevel = idx;
+      level = null;
+      player = null;
+      state = 'waiting';
+      waitKind = 'maximize';
+      document.body.classList.remove('is-outside', 'is-draining', 'is-burning');
+      mmPanel.setAttribute('aria-hidden', 'true');
+      resetUiCaches();
+      showMaximizeOverlay();
+      return;
+    }
+
+    levelIndex = idx;
+    const modern = idx >= 3;
+    const sc = modern ? clamp(Math.max(cssW / WIDE_VIEW_W, cssH / WIDE_VIEW_H), 0.75, 2.2) : 1;
+
+    level = modern ? buildModernLevel(idx) : buildLegacyLevel(idx, cssW, cssH);
+    level.scale = sc;
+    level.entryCssW = cssW;
+    level.entryCssH = cssH;
+    // 镜头从关卡指定的起始位置进入；协议窗口按起点摆到屏幕里舒服的位置
+    camX = level.win ? level.win.x : 0;
+    camY = level.win ? level.win.y : 0;
+    resetFrameAtStart();
+
+    hideOverlay();
+    resetPlayer();
+    state = 'playing';
+    waitKind = null;
+    pendingLevel = null;
+
+    levelTag.textContent = LEVEL_META[idx].tag;
+    levelName.textContent = LEVEL_META[idx].name;
+
+    const z = evaluateZone();
+    syncStatus(z.inside, z.touching, z.green);
+    syncHud();
+    lastT = performance.now();
+  }
+
+  /** 重开本关：保持地图，只复位主角与生命值 */
+  function restartLevel() {
+    if (!level || !player) return;
+    // 重开本关也算“开始本关”：同样需要最大化窗口，保证与首次进入一致
+    if (!isWindowMaximized()) {
+      pendingLevel = levelIndex;
+      level = null;
+      player = null;
+      state = 'waiting';
+      waitKind = 'maximize';
+      showMaximizeOverlay();
+      return;
+    }
+    hideOverlay();
+    resetPlayer();
+    // 重开：镜头回到关卡起点，协议窗口回到初始摆放
+    camX = level.win ? level.win.x : 0;
+    camY = level.win ? level.win.y : 0;
+    resetFrameAtStart();
+
+    const z = evaluateZone();
+    state = 'playing';
+    waitKind = null;
+    syncStatus(z.inside, z.touching, z.green);
+    syncHud();
+    lastT = performance.now();
+  }
+
+  function die(reason) {
+    if (state !== 'playing') return;
+    hp = 0;
+    deathReason = reason;
+    state = 'dead';
+    pressed.clear();
+    jumpBuffer = 0;
+    syncHud();
+    showDeadOverlay();
+  }
+
+  function completeLevel() {
+    if (state !== 'playing') return;
+    state = 'clear';
+    pressed.clear();
+    jumpBuffer = 0;
+    showClearOverlay();
+  }
+
+  /* ============================================================
+     八、弹层：只保留必要的一两句话，不做通关攻略
+     ============================================================ */
+  function showOverlay(cfg) {
+    ovKicker.textContent = cfg.kicker || '';
+    ovKicker.classList.toggle('danger', !!cfg.danger);
+    ovTitle.textContent = cfg.title || '';
+    ovDesc.textContent = cfg.desc || '';
+    overlayAction = cfg.action || null;
+
+    if (cfg.btn && cfg.action) {
+      ovBtn.style.display = '';
+      ovBtn.textContent = cfg.btn;
+      ovBtn.blur();
+    } else {
+      ovBtn.style.display = 'none';
+    }
+    if (cfg.key && cfg.action) {
+      ovKey.style.display = '';
+      ovKey.textContent = cfg.key;
+    } else {
+      ovKey.style.display = 'none';
+    }
+
+    overlayEl.classList.add('show');
+    overlayEl.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('is-modal');
+    // 弹层出现时终止任何进行中的窗口拖动
+    frameDrag = null;
+    frameSnap = null;
+    frameHover = null;
+    cv.style.cursor = 'default';
+  }
+
+  function hideOverlay() {
+    overlayEl.classList.remove('show');
+    overlayEl.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('is-modal');
+    ovBtn.blur();
+    overlayAction = null;
+    waitKind = null;
+  }
+
+  function showDeadOverlay() {
+    showOverlay({
+      kicker: 'SIGNAL LOST',
+      title: '生命归零',
+      desc: DEATH_DESC[deathReason] || DEATH_DESC.void,
+      btn: '重来',
+      key: 'R / ENTER',
+      action: 'retry',
+      danger: true
+    });
+  }
+
+  function showClearOverlay() {
+    const isFinal = levelIndex === LEVEL_META.length - 1;
+    showOverlay({
+      kicker: isFinal ? 'ALL CLEAR · ' + String(LEVEL_META.length).padStart(2, '0') + ' / ' + String(LEVEL_META.length).padStart(2, '0') : LEVEL_META[levelIndex].tag + ' · CLEAR',
+      title: isFinal ? '协议完成' : LEVEL_META[levelIndex].name + ' · 完成',
+      desc: '',
+      btn: isFinal ? '再玩一次' : '下一关',
+      key: 'ENTER',
+      action: 'next',
+      danger: false
+    });
+  }
+
+  /** 每关开始前的等待提示：窗口最大化后自动开始 */
+  function showMaximizeOverlay() {
+    waitKind = 'maximize';
+    showOverlay({
+      kicker: 'MAXIMIZE REQUIRED',
+      title: '请将窗口最大化后开始游玩',
+      desc: '最大化后游戏会自动开始，无需按键。每关都在同样的全屏尺寸下生成地图，保证每次的位置完全一致。',
+      action: null,
+      danger: false
+    });
+  }
+
+  function overlayPrimary() {
+    if (overlayAction === 'next') {
+      overlayAction = null;
+      startLevel(levelIndex + 1);
+    } else if (overlayAction === 'retry') {
+      overlayAction = null;
+      restartLevel();
+    }
+  }
+
+  /* ============================================================
+     九、状态显示与 HUD
+     ============================================================ */
+  function syncSignText(sign) {
+    if (!sign) { signToast.classList.remove('show'); return; }
+    signText.textContent = sign.text || '';
+    signToast.classList.add('show');
+  }
+
+  function syncStatus(inside, touching, green) {
+    // 绿区优先：只要碰到绿区，无论窗口内外都显示为安全，且不触发任何掉血
+    const mode = green
+      ? (inside ? 'greenIn' : 'greenOut')
+      : (inside ? (touching ? 'burn' : 'safe') : (touching ? 'cover' : 'drain'));
+
+    if (mode === uiModeCache) return;
+    uiModeCache = mode;
+
+    document.body.classList.toggle('is-outside', !inside);
+    document.body.classList.toggle('is-draining', mode === 'drain');
+    document.body.classList.toggle('is-burning', mode === 'burn');
+    document.body.classList.toggle('is-shelter', mode === 'greenIn' || mode === 'greenOut');
+    stateText.textContent = MODE_TEXT[mode];
+    mmPanel.setAttribute('aria-hidden', inside ? 'true' : 'false');
+  }
+
+  function syncHud() {
+    const value = clamp(hp, 0, 100);
+    const pct = Math.round(value * 10) / 10;
+    if (pct !== uiHpPctCache) {
+      uiHpPctCache = pct;
+      hpFill.style.width = pct + '%';
+      hpTrack.setAttribute('aria-valuenow', String(Math.round(pct)));
+    }
+    const shown = value <= 0 ? 0 : Math.round(value);
+    if (shown !== uiHpCache) {
+      uiHpCache = shown;
+      hpText.textContent = String(shown);
+    }
+    const low = value > 0 && value < 30;
+    if (low !== uiLowCache) {
+      uiLowCache = low;
+      hud.classList.toggle('is-low', low);
+    }
+  }
+
+  /* ============================================================
+     十、更新：物理 + 伤害规则
+     ============================================================ */
+  function updatePhysics(dt) {
+    const left = pressed.has('KeyA') || pressed.has('ArrowLeft');
+    const right = pressed.has('KeyD') || pressed.has('ArrowRight');
+    const dir = (right ? 1 : 0) - (left ? 1 : 0);
+    if (dir !== 0) facing = dir;
+    player.vx = dir * MOVE_SPEED;
+
+    jumpBuffer = Math.max(0, jumpBuffer - dt);
+    if (jumpBuffer > 0 && coyote > 0) {
+      player.vy = -JUMP_V;
+      jumpBuffer = 0;
+      coyote = 0;
+      player.onGround = false;
+    }
+
+    player.vy = Math.min(player.vy + GRAVITY * dt, MAX_FALL);
+    player.x += player.vx * dt;
+
+    const prevBottom = player.y + PH;
+    player.y += player.vy * dt;
+
+    let landed = null;
+    if (player.vy >= 0) {
+      for (const plat of level.platforms) {
+        const overlapX = (player.x + PH) > (plat.x + 0.001) && player.x < (plat.x + plat.w - 0.001);
+        if (!overlapX) continue;
+        if (prevBottom <= plat.y + 0.8 && (player.y + PH) >= plat.y) {
+          if (!landed || plat.y < landed.y) landed = plat;
+        }
+      }
+    }
+
+    if (landed) {
+      player.y = landed.y - PH;
+      player.vy = 0;
+      player.onGround = true;
+      player.platform = landed;
+      coyote = COYOTE_TIME;
+    } else {
+      player.onGround = false;
+      player.platform = null;
+      coyote = Math.max(0, coyote - dt);
+    }
+
+    if (player.y > level.killY || player.x < level.killXMin || player.x > level.killXMax) {
+      die('fall');
+    }
+  }
+
+  /**
+   * 判定顺序（全部以“主角当前是否完全在窗口内”为准）：
+   *   1. 窗口内 + 碰到红区   -> 大量掉血
+   *   2. 窗口外 + 碰到红区   -> 安全，完全不掉血（也不受虚空影响）
+   *   3. 窗口外 + 不在红区   -> 缓慢流失生命
+   *   4. 窗口内 + 不在红区   -> 安全，且不会回血
+   */
+  function updateGame(dt) {
+    hurtPulse = Math.max(0, hurtPulse - dt * 5);
+    updatePhysics(dt);
+    if (state !== 'playing') return;
+
+    const z = evaluateZone();
+    const inside = z.inside;
+    const touching = z.touching;
+    const green = z.green;
+
+    // 镜头不自动追随主角：世界钉在显示器上，只有视口本身在显示器上移动才会看到地图的另一段。
+    // 主角能真正走出取景框（窗口），取景框也不会为了主角而移动。
+
+    // 告示牌：碰到即显示文字
+    const sign = playerTouchSign();
+    if (sign !== activeSign) { activeSign = sign; syncSignText(sign); }
+
+    // 绿区绝对安全：优先于红区与虚空，窗口内外都不掉血
+    if (green) {
+      hurtPulse = Math.max(0, hurtPulse - dt * 5);
+    } else if (inside && touching) {
+      hp -= RED_DPS * dt;
+      hurtPulse = 1;
+      deathReason = 'red';
+    } else if (!inside && !touching) {
+      hp -= VOID_DPS * dt;
+      deathReason = 'void';
+    }
+
+    if (hp <= 0) {
+      die(deathReason);
+      return;
+    }
+
+    if (inside && !touching &&
+        rectsOverlap(player.x, player.y, PH, PH, level.goal.x, level.goal.y, level.goal.w, level.goal.h)) {
+      syncStatus(inside, touching, green);
+      syncHud();
+      completeLevel();
+      return;
+    }
+
+    syncStatus(inside, touching, green);
+    syncHud();
+  }
+
+  /* ============================================================
+     十一、绘制：窗口内的世界
+     ============================================================ */
+  function drawGrid(viewW, viewH) {
+    const gap = 48;
+    const x0 = Math.floor(camX / gap) * gap - gap;
+    const y0 = Math.floor(camY / gap) * gap - gap;
+    const x1 = camX + viewW + gap;
+    const y1 = camY + viewH + gap;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(28,30,33,0.045)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = x0; x <= x1; x += gap) {
+      ctx.moveTo(x, camY - 20);
+      ctx.lineTo(x, camY + viewH + 20);
+    }
+    for (let y = y0; y <= y1; y += gap) {
+      ctx.moveTo(camX - 20, y);
+      ctx.lineTo(camX + viewW + 20, y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawRedSingle(z, t) {
+    const rad = Math.max(0, Math.min(18, z.w / 2, z.h / 2));
+
+    ctx.save();
+    rr(ctx, z.x, z.y, z.w, z.h, rad);
+    ctx.clip();
+    ctx.fillStyle = 'rgba(227,67,62,0.42)';
+    ctx.fillRect(z.x, z.y, z.w, z.h);
+
+    const gap = 26;
+    const stripeW = clamp(z.w * 0.055, 5, 9);
+    const off = (t * 9) % gap;
+    ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+    ctx.lineWidth = stripeW;
+    ctx.beginPath();
+    for (let d = -z.h - gap + off; d < z.w + gap + off; d += gap) {
+      ctx.moveTo(z.x + d, z.y + z.h + 2);
+      ctx.lineTo(z.x + d + z.h + 4, z.y - 2);
+    }
+    ctx.stroke();
+
+    const glowH = Math.min(42, z.h);
+    const g = ctx.createLinearGradient(0, z.y, 0, z.y + glowH);
+    g.addColorStop(0, 'rgba(255,255,255,0.20)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(z.x, z.y, z.w, glowH);
+    ctx.restore();
+
+    ctx.save();
+    rr(ctx, z.x, z.y, z.w, z.h, rad);
+    ctx.strokeStyle = C.redDeep;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function traceRects(rects, expand) {
+    ctx.beginPath();
+    for (const r of rects) {
+      ctx.rect(r.x - expand, r.y - expand, r.w + expand * 2, r.h + expand * 2);
+    }
+  }
+
+  /** 组合红区：把多个矩形合并成一个带统一外描边的异形红块 */
+  function drawRedGroup(g, t) {
+    if (g.rects.length === 1) {
+      drawRedSingle(g.rects[0], t);
+      return;
+    }
+    const rects = g.rects;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const r of rects) {
+      if (r.x < minX) minX = r.x;
+      if (r.y < minY) minY = r.y;
+      if (r.x + r.w > maxX) maxX = r.x + r.w;
+      if (r.y + r.h > maxY) maxY = r.y + r.h;
+    }
+
+    ctx.save();
+    // 外描边：整体外扩一点先铺深红，后续红色填充会盖住内部接缝
+    ctx.fillStyle = 'rgba(185,42,39,0.30)';
+    traceRects(rects, 2);
+    ctx.fill('nonzero');
+
+    ctx.save();
+    traceRects(rects, 0);
+    ctx.clip('nonzero');
+    ctx.fillStyle = 'rgba(227,67,62,0.42)';
+    ctx.fillRect(minX, minY, maxX - minX, maxY - minY);
+
+    const gap = 26;
+    const stripeW = 7;
+    const off = (t * 9) % gap;
+    const diagLen = (maxY - minY) + 40;
+    ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+    ctx.lineWidth = stripeW;
+    ctx.beginPath();
+    for (let d = minX - diagLen - gap + off; d < maxX + gap + off; d += gap) {
+      ctx.moveTo(d, maxY + 2);
+      ctx.lineTo(d + diagLen, minY - 2);
+    }
+    ctx.stroke();
+
+    const glowH = Math.min(50, maxY - minY);
+    const grad = ctx.createLinearGradient(0, minY, 0, minY + glowH);
+    grad.addColorStop(0, 'rgba(255,255,255,0.18)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(minX, minY, maxX - minX, glowH);
+    ctx.restore();
+    ctx.restore();
+  }
+
+  /** 绿区：与红区相似的圆角异形块 + 斜纹，但颜色为绿色，表示绝对安全 */
+  function drawGreenGroup(g, t) {
+    const rects = g.rects;
+    if (rects.length === 1) {
+      drawGreenSingle(rects[0], t);
+      return;
+    }
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const r of rects) {
+      if (r.x < minX) minX = r.x;
+      if (r.y < minY) minY = r.y;
+      if (r.x + r.w > maxX) maxX = r.x + r.w;
+      if (r.y + r.h > maxY) maxY = r.y + r.h;
+    }
+    ctx.save();
+    ctx.fillStyle = 'rgba(43,110,60,0.28)';
+    traceRects(rects, 2);
+    ctx.fill('nonzero');
+    ctx.save();
+    traceRects(rects, 0);
+    ctx.clip('nonzero');
+    ctx.fillStyle = 'rgba(63,157,90,0.38)';
+    ctx.fillRect(minX, minY, maxX - minX, maxY - minY);
+    const gap = 26;
+    const off = (t * 9) % gap;
+    const diagLen = (maxY - minY) + 40;
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    for (let d = minX - diagLen - gap + off; d < maxX + gap + off; d += gap) {
+      ctx.moveTo(d, maxY + 2);
+      ctx.lineTo(d + diagLen, minY - 2);
+    }
+    ctx.stroke();
+    const glowH = Math.min(50, maxY - minY);
+    const grad = ctx.createLinearGradient(0, minY, 0, minY + glowH);
+    grad.addColorStop(0, 'rgba(255,255,255,0.18)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(minX, minY, maxX - minX, glowH);
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function drawGreenSingle(z, t) {
+    const rad = Math.max(0, Math.min(18, z.w / 2, z.h / 2));
+    ctx.save();
+    rr(ctx, z.x, z.y, z.w, z.h, rad);
+    ctx.clip();
+    ctx.fillStyle = 'rgba(63,157,90,0.38)';
+    ctx.fillRect(z.x, z.y, z.w, z.h);
+    const gap = 26;
+    const stripeW = clamp(z.w * 0.055, 5, 9);
+    const off = (t * 9) % gap;
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+    ctx.lineWidth = stripeW;
+    ctx.beginPath();
+    for (let d = -z.h - gap + off; d < z.w + gap + off; d += gap) {
+      ctx.moveTo(z.x + d, z.y + z.h + 2);
+      ctx.lineTo(z.x + d + z.h + 4, z.y - 2);
+    }
+    ctx.stroke();
+    const glowH = Math.min(42, z.h);
+    const g = ctx.createLinearGradient(0, z.y, 0, z.y + glowH);
+    g.addColorStop(0, 'rgba(255,255,255,0.20)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(z.x, z.y, z.w, glowH);
+    ctx.restore();
+    ctx.save();
+    rr(ctx, z.x, z.y, z.w, z.h, rad);
+    ctx.strokeStyle = C.greenDeep;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawPlatform(p) {
+    const rad = p.h >= 40 ? 3 : 2;
+    ctx.save();
+    rr(ctx, p.x, p.y, p.w, p.h, rad);
+    ctx.fillStyle = '#22262b';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(28,30,33,0.85)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    // 极简工程感：仅一条顶部结构线，不做卡通高光
+    ctx.clip();
+    ctx.fillStyle = 'rgba(255,255,255,0.07)';
+    ctx.fillRect(p.x + 3, p.y + 1.5, Math.max(0, p.w - 6), 1.5);
+    ctx.restore();
+  }
+
+  /** 告示牌：克制的深色小牌 + 文字标记 */
+  function drawSigns(t) {
+    for (const s of (level.signs || [])) {
+      ctx.save();
+      rr(ctx, s.x, s.y, s.w, s.h, 3);
+      ctx.fillStyle = '#f7f3ea';
+      ctx.fill();
+      ctx.strokeStyle = C.ink;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      const cx = s.x + s.w / 2;
+      ctx.fillStyle = C.ink;
+      ctx.font = '700 ' + Math.round(Math.max(9, Math.min(13, s.h * 0.36))) + 'px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('!', cx, s.y + s.h * 0.4);
+      ctx.fillRect(cx - 1, s.y + s.h * 0.66, 2, 2);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.restore();
+    }
+  }
+
+  function drawGoal(g, t) {
+    const cx = g.x + g.w / 2;
+    const pulse = 0.5 + 0.5 * Math.sin(t * 4.2);
+
+    ctx.save();
+    ctx.strokeStyle = C.ink;
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx, g.y + 1);
+    ctx.lineTo(cx, g.y - 11);
+    ctx.stroke();
+    ctx.fillStyle = C.teal;
+    ctx.beginPath();
+    ctx.moveTo(cx, g.y - 11);
+    ctx.lineTo(cx + 11, g.y - 6.5);
+    ctx.lineTo(cx, g.y - 2);
+    ctx.closePath();
+    ctx.fill();
+
+    rr(ctx, g.x, g.y, g.w, g.h, 11);
+    ctx.fillStyle = C.panel;
+    ctx.fill();
+    ctx.strokeStyle = C.ink;
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    rr(ctx, g.x + 5, g.y + 6, g.w - 10, g.h - 11, 7);
+    ctx.strokeStyle = 'rgba(44,140,125,0.30)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(cx, g.y + g.h * 0.48, 3.2 + pulse * 1.5, 0, Math.PI * 2);
+    ctx.fillStyle = C.teal;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawPlayer(p, dir) {
+    const x = p.x, y = p.y, s = PH;
+    ctx.save();
+    // 克制的小圆角方块：淡棕主体、深棕描边，去掉高光与阴影的卡通处理
+    rr(ctx, x + 0.5, y + 0.5, s - 1, s - 1, 4);
+    ctx.fillStyle = '#c4a17c';
+    ctx.fill();
+    ctx.strokeStyle = '#5b3f27';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    // 眼睛：两根黑色竖线，随朝向出现在右上或左上
+    const ex = dir >= 0 ? x + s - 10 : x + 4;
+    ctx.strokeStyle = '#141518';
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'butt';
+    ctx.beginPath();
+    ctx.moveTo(ex, y + 6.4);
+    ctx.lineTo(ex, y + 13.2);
+    ctx.moveTo(ex + 5.4, y + 6.4);
+    ctx.lineTo(ex + 5.4, y + 13.2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /** 桌面上的很淡的点阵纹理（只在协议窗口之外 / 主页背景透出来） */
+  function drawDesktopDots(w, h) {
+    const gap = 26;
+    ctx.save();
+    ctx.fillStyle = 'rgba(28,30,33,0.075)';
+    ctx.beginPath();
+    for (let y = 14; y < h; y += gap) {
+      for (let x = 14; x < w; x += gap) {
+        ctx.rect(x - 0.85, y - 0.85, 1.7, 1.7);
+      }
+    }
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawPlainOutside() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = C.paperDeep;
+    ctx.fillRect(0, 0, cssW, cssH);
+    drawDesktopDots(cssW, cssH);
+  }
+
+  /** 协议窗口的外框装饰：标题栏（拖动区）、边框、右下角缩放手柄 */
+  function drawFrameChrome() {
+    const f = winFrame;
+    const rad = 10;
+    const active = frameDrag != null;
+
+    // 轻微投影：让窗口像“浮在桌面上”
+    ctx.save();
+    ctx.fillStyle = 'rgba(28,30,33,0.10)';
+    rr(ctx, f.x + 4, f.y + 6, f.w, f.h, rad);
+    ctx.fill();
+    ctx.restore();
+
+    // 标题栏底色
+    ctx.save();
+    rr(ctx, f.x, f.y, f.w, f.h, rad);
+    ctx.clip();
+    ctx.fillStyle = active ? '#26292d' : C.ink;
+    ctx.fillRect(f.x, f.y, f.w, FRAME_TITLE_H);
+    ctx.restore();
+
+    // 标题栏内容
+    ctx.save();
+    const cy = f.y + FRAME_TITLE_H / 2 + 0.5;
+    ctx.fillStyle = C.tan;
+    rr(ctx, f.x + 11, cy - 5, 10, 10, 2);
+    ctx.fill();
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#fbf8f2';
+    ctx.font = '600 11px ui-monospace, "Cascadia Mono", Consolas, monospace';
+    ctx.fillText('PROTOCOL WINDOW', f.x + 27, cy);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(251,248,242,0.64)';
+    ctx.font = '10.5px system-ui, "Microsoft YaHei", sans-serif';
+    const tip = frameMaxed ? '已最大化 · G 还原' : '拖动移动 · 右下角缩放';
+    ctx.fillText(tip, f.x + f.w - 11, cy);
+    ctx.restore();
+
+    // 外框
+    ctx.save();
+    rr(ctx, f.x + 0.8, f.y + 0.8, f.w - 1.6, f.h - 1.6, rad);
+    ctx.strokeStyle = active ? C.teal : C.ink;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.restore();
+
+    // 右下角缩放手柄（三条斜线）
+    ctx.save();
+    ctx.strokeStyle = 'rgba(28,30,33,0.48)';
+    ctx.lineWidth = 1.4;
+    ctx.lineCap = 'round';
+    const gx = f.x + f.w;
+    const gy = f.y + f.h;
+    for (let k = 1; k <= 3; k++) {
+      const off = 6 + k * 5;
+      ctx.beginPath();
+      ctx.moveTo(gx - off, gy - 6);
+      ctx.lineTo(gx - 6, gy - off);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawWorld(t) {
+    const s = level.scale || 1;
+    const v = viewSize();
+    const f = winFrame;
+    const rad = 10;
+
+    // 桌面底色 + 很淡的点阵纹理：协议窗口之外看不到任何地图内容
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = C.paperDeep;
+    ctx.fillRect(0, 0, cssW, cssH);
+    drawDesktopDots(cssW, cssH);
+
+    // 1) 世界只在协议窗口内部绘制：窗口是看地图的唯一取景口
+    ctx.save();
+    rr(ctx, f.x, f.y, f.w, f.h, rad);
+    ctx.clip();
+
+    ctx.setTransform(dpr * s, 0, 0, dpr * s, -camX * dpr * s, -camY * dpr * s);
+    ctx.fillStyle = C.paper;
+    ctx.fillRect(camX, camY, v.w, v.h);
+    drawGrid(v.w, v.h);
+
+    // 先画平台，再画半透明红/绿区：能透过色块看到下面的路
+    for (const p of level.platforms) drawPlatform(p);
+    for (const g of level.redGroups) drawRedGroup(g, t);
+    for (const g of level.greenGroups || []) drawGreenGroup(g, t);
+    drawSigns(t);
+    drawGoal(level.goal, t);
+    // 主角也在窗口裁剪之内：走出窗口后在画面里不可见
+    drawPlayer(player, facing);
+    ctx.restore();
+
+    // 2) 窗口内红区灼烧时的泛红（只染窗口内部）
+    if (hurtPulse > 0) {
+      ctx.save();
+      rr(ctx, f.x, f.y, f.w, f.h, rad);
+      ctx.clip();
+      ctx.fillStyle = 'rgba(227,67,59,' + (0.14 * hurtPulse).toFixed(3) + ')';
+      ctx.fillRect(f.x, f.y, f.w, f.h);
+      ctx.restore();
+    }
+
+    // 3) 窗口边框 / 标题栏 / 缩放手柄
+    drawFrameChrome();
+  }
+
+  /* ============================================================
+     十二、缩略图
+     - 窗口外：窗口边界、红区、绿区与主角点；面板大小与缩放固定不变
+     - 窗口外 + 绿区：唯一的区别是额外画出平台
+     ============================================================ */
+  function resizeMinimap() {
+    const rect = mmCanvas.getBoundingClientRect();
+    mmW = Math.max(1, rect.width);
+    mmH = Math.max(1, rect.height);
+    mmDpr = Math.min(window.devicePixelRatio || 1, 2);
+    mmCanvas.width = Math.round(mmW * mmDpr);
+    mmCanvas.height = Math.round(mmH * mmDpr);
+  }
+
+  function drawMinimap(reveal) {
+    if (!level || !player) return;
+
+    const c = mmCtx;
+    c.setTransform(mmDpr, 0, 0, mmDpr, 0, 0);
+    c.clearRect(0, 0, mmW, mmH);
+    c.fillStyle = '#f5f1e8';
+    c.fillRect(0, 0, mmW, mmH);
+
+    const w = windowRect();
+    // 取景以协议窗口为准：红区模式和绿区模式用同一套取景（尺寸/缩放完全一致），
+    // 绿区模式唯一的区别是额外画出平台
+    let minX = w.x, minY = w.y, maxX = w.x + w.w, maxY = w.y + w.h;
+    const include = (x, y, ww, hh) => {
+      if (x < minX) minX = x;
+      if (y < minY) minY = y;
+      if (x + ww > maxX) maxX = x + ww;
+      if (y + hh > maxY) maxY = y + hh;
+    };
+
+    for (const z of level.redRects.concat(level.greenRects || [])) {
+      include(z.x, z.y, z.w, z.h);
+    }
+    include(player.x, player.y, PH, PH);
+
+    const pad = Math.max(14, Math.max(maxX - minX, maxY - minY) * 0.10);
+    minX -= pad;
+    minY -= pad;
+    maxX += pad;
+    maxY += pad;
+
+    const uw = Math.max(1, maxX - minX);
+    const uh = Math.max(1, maxY - minY);
+    const s = Math.min(mmW / uw, mmH / uh);
+    const ox = (mmW - uw * s) / 2 - minX * s;
+    const oy = (mmH - uh * s) / 2 - minY * s;
+    const mx = (v) => ox + v * s;
+    const my = (v) => oy + v * s;
+
+    c.save();
+    rr(c, 0, 0, mmW, mmH, 8);
+    c.clip();
+
+    // 1) 窗口矩形：淡灰填充（只表示当前窗口位置与大小）
+    c.fillStyle = 'rgba(28,30,33,0.06)';
+    c.fillRect(mx(w.x), my(w.y), w.w * s, w.h * s);
+
+    // 窗口外踩在绿区时额外显示平台；其余缩略图绝不显示平台
+    if (reveal) {
+      c.fillStyle = 'rgba(91,63,39,0.16)';
+      c.strokeStyle = 'rgba(91,63,39,0.72)';
+      c.lineWidth = Math.max(0.6, Math.min(1.4, s * 1.6));
+      for (const p of level.platforms) {
+        const bx = mx(p.x), by = my(p.y);
+        const bw = Math.max(1, p.w * s), bh = Math.max(1, p.h * s);
+        c.fillRect(bx, by, bw, bh);
+        c.strokeRect(bx, by, bw, bh);
+      }
+    }
+
+    // 2) 绿区（安全落脚点）与红区
+    c.fillStyle = 'rgba(63,157,90,0.42)';
+    for (const z of level.greenRects || []) {
+      c.fillRect(mx(z.x), my(z.y), Math.max(1.5, z.w * s), Math.max(1.5, z.h * s));
+    }
+    c.fillStyle = 'rgba(227,67,62,0.45)';
+    for (const z of level.redRects) {
+      c.fillRect(mx(z.x), my(z.y), Math.max(1.5, z.w * s), Math.max(1.5, z.h * s));
+    }
+
+    // 窗口轮廓
+    c.strokeStyle = C.ink;
+    c.lineWidth = 1.6;
+    c.strokeRect(mx(w.x) + 0.8, my(w.y) + 0.8, Math.max(0, w.w * s - 1.6), Math.max(0, w.h * s - 1.6));
+
+    // 3) 玩家点
+    const px = mx(player.x + PH / 2);
+    const py = my(player.y + PH / 2);
+    const pr = clamp(3.6 + 8 * s, 3.8, 6.2);
+    c.fillStyle = C.tan;
+    c.strokeStyle = C.ink;
+    c.lineWidth = 1.4;
+    rr(c, px - pr, py - pr, pr * 2, pr * 2, 2.2);
+    c.fill();
+    c.stroke();
+
+    c.restore();
+  }
+
+  /* ============================================================
+     十三、主循环
+     ============================================================ */
+  function draw(t, z) {
+    if (!level || !player) {
+      drawPlainOutside();
+      return;
+    }
+    // 玩家进出窗口不改变地图的显示：路始终在那里，只显示窗口（视口）这一部分。
+    drawWorld(t);
+    if (!z.inside) drawMinimap(!!z.green);   // 窗口外：叠加缩略图定位玩家
+  }
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+
+    if (!lastT) lastT = now;
+    let dt = (now - lastT) / 1000;
+    lastT = now;
+    if (dt < 0) dt = 0;
+    if (dt > 0.035) dt = 0.035;
+
+    // 等待最大化期间持续检测：一旦最大化立即开始（兜底 resize 事件漏发的情况）
+    if (state === 'waiting' && waitKind === 'maximize' && isWindowMaximized()) {
+      // 外框尺寸先变、内框（视口）尺寸晚一两帧才更新是常见现象：
+      // 这里等视口宽度真的达到屏幕可用宽度，再把最新尺寸同步给画布后开局
+      const aw = (window.screen && window.screen.availWidth) || 0;
+      if (!aw || Math.max(1, window.innerWidth) >= aw - 2) {
+        if (Math.max(1, window.innerWidth) !== cssW || Math.max(1, window.innerHeight) !== cssH) {
+          syncCanvasMetrics();
+        }
+        startLevel(pendingLevel == null ? 0 : pendingLevel);
+      }
+    }
+
+    if (state === 'playing' && level && player) {
+      updateFrameSnap(dt);
+      updateFrameTween(dt);
+      updateGame(dt);
+    } else {
+      hurtPulse = Math.max(0, hurtPulse - dt * 5);
+      if (level && player) {
+        const z = evaluateZone();
+        syncStatus(z.inside, z.touching, z.green);
+      }
+    }
+
+    const z = (level && player) ? evaluateZone() : { inside: true, green: false };
+    draw(now / 1000, z);
+  }
+
+  /* ============================================================
+     十四、输入与窗口事件
+     ============================================================ */
+  function onKeyDown(e) {
+    const code = e.code;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+    // 主页：只处理 Esc 关闭规则页，其余交给按钮本身
+    if (state === 'menu') {
+      if (code === 'Escape' && homeEl.classList.contains('rules-open')) {
+        e.preventDefault();
+        closeRules();
+      }
+      return;
+    }
+
+    if (code === 'Space' || code === 'ArrowUp' || code === 'ArrowDown' ||
+        code === 'ArrowLeft' || code === 'ArrowRight') {
+      e.preventDefault();
+    }
+
+    // 结算 / 死亡：Enter 或空格确认；死亡时 R 也可重来
+    if (state === 'clear' || state === 'dead') {
+      if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space' ||
+          (state === 'dead' && code === 'KeyR')) {
+        if (!e.repeat) {
+          e.preventDefault();
+          overlayPrimary();
+        }
+      }
+      return;
+    }
+    if (state !== 'playing') return;
+
+    if (code === 'KeyR') {
+      if (!e.repeat) restartLevel();
+      return;
+    }
+    if (code === 'KeyF') {
+      if (!e.repeat) maximizeFrame();
+      return;
+    }
+    if (code === 'KeyG') {
+      if (!e.repeat) restoreFrame();
+      return;
+    }
+
+    if (code === 'KeyA' || code === 'KeyD' || code === 'ArrowLeft' || code === 'ArrowRight') {
+      pressed.add(code);
+    } else if (code === 'Space' || code === 'KeyW' || code === 'ArrowUp') {
+      if (!e.repeat) jumpBuffer = JUMP_BUFFER_TIME;
+    }
+  }
+
+  function onKeyUp(e) {
+    pressed.delete(e.code);
+  }
+
+  /** 把画布尺寸与视口 CSS 尺寸同步（窗口尺寸变化 / 最大化瞬间都会用到） */
+  function syncCanvasMetrics() {
+    cssW = Math.max(1, window.innerWidth);
+    cssH = Math.max(1, window.innerHeight);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    cv.width = Math.round(cssW * dpr);
+    cv.height = Math.round(cssH * dpr);
+    resizeMinimap();
+  }
+
+  /**
+   * 浏览器窗口尺寸变化：更新 Canvas 与 HUD 画布；
+   * 把协议窗口收进新屏幕、镜头收回地图范围，保证画面不飞出屏幕。
+   */
+  function onResize() {
+    syncCanvasMetrics();
+    fitFrameToScreen();
+
+    if (state === 'waiting') {
+      if (waitKind === 'maximize') {
+        if (isWindowMaximized()) {
+          startLevel(pendingLevel == null ? 0 : pendingLevel);
+          return;
+        }
+      } else if (waitKind === 'resume') {
+        const z = evaluateZone();
+        if (z.inside) {
+          hideOverlay();
+          state = 'playing';
+          waitKind = null;
+          syncStatus(z.inside, z.touching, z.green);
+          syncHud();
+          lastT = performance.now();
+        }
+      }
+    }
+
+    lastT = performance.now();
+  }
+
+  function bindEvents() {
+    window.addEventListener('resize', onResize);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+
+    // 协议窗口的拖动 / 缩放（鼠标或触屏都走 pointer 事件）
+    cv.addEventListener('pointerdown', onPointerDown);
+    cv.addEventListener('pointermove', onPointerMove);
+    cv.addEventListener('pointerup', endFrameDrag);
+    cv.addEventListener('pointercancel', endFrameDrag);
+    cv.addEventListener('pointerleave', () => {
+      if (frameDrag) return;
+      frameHover = null;
+      setCursorFor(null, false);
+    });
+    cv.addEventListener('contextmenu', (e) => {
+      if (canDragFrame() && frameHitTest(e.clientX, e.clientY)) e.preventDefault();
+    });
+
+    window.addEventListener('blur', () => {
+      pressed.clear();
+      jumpBuffer = 0;
+      frameDrag = null;
+      frameSnap = null;
+      frameHover = null;
+      cv.style.cursor = 'default';
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        pressed.clear();
+        jumpBuffer = 0;
+        frameDrag = null;
+        frameSnap = null;
+        frameHover = null;
+        cv.style.cursor = 'default';
+      }
+      lastT = performance.now();
+    });
+
+    ovBtn.addEventListener('click', () => {
+      if (overlayAction) overlayPrimary();
+    });
+
+    homeStart.addEventListener('click', startFromHome);
+    homeRules.addEventListener('click', openRules);
+    rulesBack.addEventListener('click', closeRules);
+  }
+
+  /* ---------- 主页交互 ---------- */
+  function openRules() {
+    homeEl.classList.add('rules-open');
+    rulesPanel.classList.add('open');
+    rulesPanel.setAttribute('aria-hidden', 'false');
+    try { rulesBack.focus({ preventScroll: true }); } catch (_) { rulesBack.focus(); }
+  }
+
+  function closeRules() {
+    homeEl.classList.remove('rules-open');
+    rulesPanel.classList.remove('open');
+    rulesPanel.setAttribute('aria-hidden', 'true');
+    try { homeRules.focus({ preventScroll: true }); } catch (_) { homeRules.focus(); }
+  }
+
+  function startFromHome() {
+    if (state !== 'menu') return;
+    homeEl.classList.remove('show', 'rules-open');
+    rulesPanel.classList.remove('open');
+    rulesPanel.setAttribute('aria-hidden', 'true');
+    homeEl.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('is-home');
+    startLevel(0);
+  }
+
+  function init() {
+    bindEvents();
+    state = 'menu';
+    onResize();
+    requestAnimationFrame(frame);
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
