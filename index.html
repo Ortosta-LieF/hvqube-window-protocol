@@ -1452,7 +1452,7 @@
             <li style="--i:8">走到窗口外后主角不可见，右上角出现缩略图定位；踩在窗口外的绿区时，缩略图会额外显示平台。</li>
             <li style="--i:9">每关开始前需要把浏览器窗口最大化，游戏会自动开始；按 R 可随时重开本关。</li>
             <li style="--i:10">第一章节共 8 关，可自由选关；通关第八关后回到章节页。第二章节目前 3 关（第九关高塔、第十关赤潮浮岛、第十一关径向迷宫），通关第十一关后回到章节页。</li>
-            <li style="--i:11">每关左上角有计时器；通关时按剩余血量（70%）和用时（30%）综合评分（满分 100）：第 5~8 关必经路线掉血较多，剩余血量达到 70 即拿满 70 分血量分（低于 70 时按 剩余血量 ÷ 70 × 70 递减）；其余关卡剩余血量达到 90 即拿满 70 分（低于 90 时按 剩余血量 ÷ 90 × 70 递减）；时间分在标准时间内拿满 30，超时后按 1.5 倍标准时间的区间线性递减到 0。</li>
+            <li style="--i:11">每关左上角有计时器。第一章节按剩余血量（70%）和用时（30%）综合评分（满分 100）：第 5~8 关必经路线掉血较多，剩余血量达到 70 即拿满 70 分血量分（低于 70 时按 剩余血量 ÷ 70 × 70 递减）；其余关卡剩余血量达到 90 即拿满 70 分（低于 90 时按 剩余血量 ÷ 90 × 70 递减）；时间分在标准时间内拿满 30，超时后按 1.5 倍标准时间的区间线性递减到 0。第二章节改用 c2rt 评分：c2rt =（当前血量 − 标准血量）× 2.7 +（标准时间 − 用时）× 1.2，越高越好；标准血量与标准时间由各关 js 的 c2rtStandard 提供，结算显示 c2rt（保留两位小数），历史最佳记录最大值。</li>
             <li style="--i:12">每关只记录历史最高分；第一章节 8 关最高分全部达到 90 分（含）及以上，即可解锁第二章节。</li>
             <li style="--i:13">第九关 · 层叠高塔：八层阶梯左右折返向上攀升，每层中台与层台都立着红柱，满跳会撞红、要收力或跳过。塔底左侧那根贯穿上下的巨型竖墙是紫区——窗口内外都会掉血，而且比窗口内的红区还快，不能从塔底横穿。从塔底起点出发爬到塔顶，再向左走过断桥从最左端跳进竖井，落回塔底绿区；把协议窗口向下拖，罩住自己与终点即可通关。</li>
             <li style="--i:14">第十关 · 赤潮浮岛：画面下半部整片都是赤潮巨型红区，只露出几根红潮峰。沿着石阶下到海面后，要在一连串浸在红区里的小礁石上跳到最右端的灯塔平台。踩在红区礁石上时千万别让窗口罩住自己；绿色浮岛是安全岛，站上去可以放心把窗口拖过来看路，离开前记得把窗口挪开。</li>
@@ -2315,6 +2315,10 @@
     if (!signs.length && hints.length) {
       signs.push({ x: Math.round(start.x + 4), y: Math.round(start.y + PH - 28), w: 22, h: 28, text: hints[0] });
     }
+    const c2rtStandard = (src.c2rtStandard && typeof src.c2rtStandard === 'object'
+      && num(src.c2rtStandard.hp) && num(src.c2rtStandard.time) && src.c2rtStandard.time > 0)
+      ? { hp: src.c2rtStandard.hp, time: src.c2rtStandard.time }
+      : null;
     const tw = (src.tower && typeof src.tower === 'object' && Array.isArray(src.tower.floors)) ? src.tower : null;
     const tower = tw ? {
       floors: tw.floors.slice(),
@@ -2333,6 +2337,7 @@
       win: (src.win && num(src.win.x) && num(src.win.y)) ? { x: src.win.x, y: src.win.y } : null,
       startFrame: (src.startFrame && num(src.startFrame.w) && num(src.startFrame.h)) ? { w: src.startFrame.w, h: src.startFrame.h } : null,
       killXMin: num(src.killXMin) ? src.killXMin : null,
+      c2rtStandard,
       external: true
     };
   }
@@ -2406,6 +2411,7 @@
     lv.startFrame = { w: sf.w, h: sf.h };
     lv.win = { x: wv.x, y: wv.y };
     lv.killXMin = data.killXMin != null ? data.killXMin : -700;
+    lv.c2rtStandard = data.c2rtStandard || null;
     return lv;
   }
 
@@ -2450,6 +2456,7 @@
     lv.startFrame = { w: sf.w, h: sf.h };
     lv.win = { x: wv.x, y: wv.y };
     lv.killXMin = data.killXMin != null ? data.killXMin : -200;
+    lv.c2rtStandard = data.c2rtStandard || null;
     return lv;
   }
 
@@ -2493,6 +2500,7 @@
     lv.startFrame = { w: sf.w, h: sf.h };
     lv.win = { x: wv.x, y: wv.y };
     lv.killXMin = data.killXMin != null ? data.killXMin : -700;
+    lv.c2rtStandard = data.c2rtStandard || null;
     return lv;
   }
 
@@ -2996,7 +3004,14 @@
         for (const k of Object.keys(raw)) {
           const i = Number(k);
           const e = raw[k];
-          if (Number.isInteger(i) && i >= 0 && i < LEVEL_NAMES.length && e && typeof e.score === 'number') {
+          if (!Number.isInteger(i) || i < 0 || i >= LEVEL_NAMES.length || !e) continue;
+          if (typeof e.c2rt === 'number' && isFinite(e.c2rt)) {
+            out[i] = {
+              c2rt: Math.round(e.c2rt * 100) / 100,
+              hp: Math.max(0, Number(e.hp) || 0),
+              time: Math.max(0, Number(e.time) || 0)
+            };
+          } else if (typeof e.score === 'number') {
             out[i] = {
               score: clamp(Math.round(e.score), 0, 100),
               hp: clamp(Math.round(Number(e.hp) || 0), 0, 100),
@@ -3054,6 +3069,53 @@
     return {
       total: s.total, hpScore: s.hpScore, timeScore: s.timeScore,
       par, prevBest: prev ? prev.score : null, best: bestScores[idx].score, isNewBest
+    };
+  }
+
+  /* ---------- 第二章节 c2rt 评分（第一章评分逻辑保持不变） ----------
+     * c2rt = (当前血量 - 标准血量) × 2.7 + (标准时间 - 用时) × 1.2，越高越好。
+     * 血量用浮点原值（不取整）；时间精确到 0.1s；结果保留两位小数。
+     * 标准值从当前关卡的 level.c2rtStandard.hp / .time 读取；缺失时不报错，使用保底标准并提示。
+     */
+  function formatHp(v) {
+    const n = Math.round((Number(v) || 0) * 100) / 100;
+    return String(n === 0 ? 0 : n);
+  }
+
+  function computeC2rt(hpLeft, timeSec, std) {
+    const hpRaw = Number(hpLeft) || 0;
+    const time = Math.round(Math.max(0, Number(timeSec) || 0) * 10) / 10;
+    const raw = (hpRaw - std.hp) * 2.7 + (std.time - time) * 1.2;
+    const c2rt = Math.round(raw * 100) / 100;
+    return { c2rt: c2rt === 0 ? 0 : c2rt, hp: hpRaw, time };
+  }
+
+  function c2rtStandardOf(idx) {
+    const s = level ? level.c2rtStandard : null;
+    if (s && typeof s.hp === 'number' && isFinite(s.hp) && typeof s.time === 'number' && isFinite(s.time) && s.time > 0) {
+      return { hp: s.hp, time: s.time, fallback: false };
+    }
+    const par = LEVEL_PARS[idx] != null ? LEVEL_PARS[idx] : 120;
+    return { hp: 100, time: par, fallback: true };
+  }
+
+  function recordC2rt(idx, hpLeft, timeSec) {
+    const std = c2rtStandardOf(idx);
+    const r = computeC2rt(hpLeft, timeSec, std);
+    const prev = bestScores[idx];
+    const prevBest = (prev && typeof prev.c2rt === 'number') ? prev.c2rt : null;
+    const isNewBest = prevBest == null || r.c2rt > prevBest;
+    if (isNewBest) {
+      bestScores[idx] = { c2rt: r.c2rt, hp: r.hp, time: r.time };
+      saveBestScores();
+    }
+    if (!clearedLevels.has(idx)) {
+      clearedLevels.add(idx);
+      saveClearedLevels();
+    }
+    return {
+      kind: 'c2rt', c2rt: r.c2rt, hp: r.hp, time: r.time, std,
+      prevBest, best: bestScores[idx].c2rt, isNewBest
     };
   }
 
@@ -3138,13 +3200,13 @@
     } else {
       const chTotal = ch.to - ch.from + 1;
       let chCleared = 0;
-      let chBest = -1;
+      let chBest = null;
       for (let i = ch.from; i <= ch.to; i++) {
         if (clearedLevels.has(i)) chCleared++;
         const b = bestScores[i];
-        if (b && b.score > chBest) chBest = b.score;
+        if (b && typeof b.c2rt === 'number' && (chBest == null || b.c2rt > chBest)) chBest = b.c2rt;
       }
-      chapterProgress.innerHTML = '已通关 <strong>' + chCleared + ' / ' + chTotal + '</strong> · 最高 <strong>' + (chBest >= 0 ? chBest + ' 分' : '--') + '</strong>';
+      chapterProgress.innerHTML = '已通关 <strong>' + chCleared + ' / ' + chTotal + '</strong> · 最佳 c2rt <strong>' + (chBest != null ? chBest.toFixed(2) : '--') + '</strong>';
     }
     chapterBadge.classList.toggle('is-on', activeChapter === 1 && ch1AllCleared);
     chapterUnlockBadge.classList.toggle('is-on', unlocked && activeChapter === 1);
@@ -3161,13 +3223,20 @@
       const best = bestScores[i];
       const st = card.querySelector('.lc-state');
       const go = card.querySelector('.lc-go');
+      const isCh2 = ch.id === 2;
+      const c2rtBest = (isCh2 && best && typeof best.c2rt === 'number') ? best.c2rt : null;
+      const scoreBest = (!isCh2 && best && typeof best.score === 'number') ? best.score : null;
       card.classList.toggle('is-cleared', done);
-      card.classList.toggle('is-high', !!(best && best.score >= PASS_SCORE));
-      card.classList.toggle('is-low', !!(done && (!best || best.score < PASS_SCORE)));
+      card.classList.toggle('is-high', !isCh2 && !!(best && best.score >= PASS_SCORE));
+      card.classList.toggle('is-low', !isCh2 && !!(done && (!best || best.score < PASS_SCORE)));
       if (st) st.textContent = done ? '✓ 已通关' : '未通关';
-      if (go) go.textContent = best ? ('最高 ' + best.score + ' 分 →') : (done ? '已通关 · 未评分 →' : '进入关卡 →');
+      if (go) {
+        if (isCh2) go.textContent = c2rtBest != null ? ('最佳 c2rt ' + c2rtBest.toFixed(2) + ' →') : (done ? '已通关 · 暂无记录 →' : '进入关卡 →');
+        else go.textContent = scoreBest != null ? ('最高 ' + scoreBest + ' 分 →') : (done ? '已通关 · 未评分 →' : '进入关卡 →');
+      }
       card.setAttribute('aria-label', '第 ' + (i + 1) + ' 关：' + LEVEL_NAMES[i] +
-        (best ? '，最高 ' + best.score + ' 分' : (done ? '，已通关' : '')));
+        (isCh2 ? (c2rtBest != null ? '，最佳 c2rt ' + c2rtBest.toFixed(2) : (done ? '，已通关' : ''))
+               : (scoreBest != null ? '，最高 ' + scoreBest + ' 分' : (done ? '，已通关' : ''))));
     });
     const ghost = document.getElementById('levelGhost');
     if (ghost) ghost.hidden = !(activeChapter === 2 && unlocked);
@@ -3290,10 +3359,10 @@
     jumpBuffer = 0;
 
     const idx = levelIndex;
-    const wasUnlocked = chapter2Unlocked();
-    const res = recordScore(idx, hp, levelTime);
-    const justUnlocked = !wasUnlocked && chapter2Unlocked();
     const ch = chapterOfLevel(idx);
+    const wasUnlocked = chapter2Unlocked();
+    const res = ch.id === 2 ? recordC2rt(idx, hp, levelTime) : recordScore(idx, hp, levelTime);
+    const justUnlocked = !wasUnlocked && chapter2Unlocked();
     const isChapterEnd = idx === ch.to;
 
     state = 'clear';
@@ -3357,6 +3426,28 @@
   }
 
   function showClearOverlay(res, isChapterEnd, ch, justUnlocked) {
+    if (ch.id === 2) {
+      const std = res.std;
+      const lines = [];
+      lines.push('当前血量 ' + formatHp(res.hp));
+      lines.push('用时 ' + formatTime(res.time) + '（' + res.time.toFixed(1) + 's）');
+      lines.push('标准血量 ' + formatHp(std.hp));
+      lines.push('标准时间 ' + formatTime(std.time) + '（' + std.time.toFixed(1) + 's）');
+      lines.push('c2rt ' + res.c2rt.toFixed(2));
+      lines.push('历史最佳 c2rt ' + res.best.toFixed(2) + (res.isNewBest ? ' · 新纪录' : ''));
+      if (std.fallback) lines.push('保底提示：该关卡 js 未配置 c2rtStandard，已按保底标准（血量 100 / 时间 ' + formatTime(std.time) + '）计算。');
+      if (isChapterEnd) lines.push('第二章节全部通关！');
+      showOverlay({
+        kicker: LEVEL_META[levelIndex].tag + ' · CLEAR' + (res.isNewBest ? ' · NEW BEST' : ''),
+        title: LEVEL_META[levelIndex].name + ' · 完成',
+        desc: lines.join('\n'),
+        btn: isChapterEnd ? '返回章节' : '下一关',
+        key: 'ENTER',
+        action: isChapterEnd ? 'chapter' : 'next',
+        danger: false
+      });
+      return;
+    }
     const lines = [];
     lines.push('本次评分 ' + res.total + ' / 100（血量 ' + res.hpScore + ' / 70 + 时间 ' + res.timeScore + ' / 30）');
     lines.push('用时 ' + formatTime(levelTime) + ' · 标准 ' + formatTime(res.par) + ' · 历史最佳 ' + res.best + ' 分' + (res.isNewBest ? ' · 新纪录' : ''));
@@ -3462,16 +3553,21 @@
       uiTimeCache = tenth;
       timeText.textContent = formatTime(levelTime);
     }
-    const par = LEVEL_PARS[levelIndex] != null ? LEVEL_PARS[levelIndex] : 0;
+    const isCh2 = levelIndex >= CHAPTER1_COUNT;
+    const par = isCh2 ? c2rtStandardOf(levelIndex).time : (LEVEL_PARS[levelIndex] != null ? LEVEL_PARS[levelIndex] : 0);
     if (par !== uiParCache) {
       uiParCache = par;
       parText.textContent = par > 0 ? formatTime(par) : '--';
     }
     const bs = bestScores[levelIndex];
-    const bscore = bs ? bs.score : -1;
+    const bscore = isCh2
+      ? ((bs && typeof bs.c2rt === 'number') ? bs.c2rt : null)
+      : ((bs && typeof bs.score === 'number') ? bs.score : -1);
     if (bscore !== uiBestCache) {
       uiBestCache = bscore;
-      bestText.textContent = bs ? String(bs.score) : '--';
+      bestText.textContent = isCh2
+        ? (bscore != null ? bscore.toFixed(2) : '--')
+        : (bscore >= 0 ? String(bscore) : '--');
     }
   }
 

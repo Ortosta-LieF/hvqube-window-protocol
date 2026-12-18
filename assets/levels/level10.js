@@ -71,5 +71,6 @@ window.HVQUBE_LEVEL_10 = {
     { rects: [{ x: 2583, y: 1462, w: 204, h: 96 }] }
   ],
   hints: ["赤潮里只要窗口不罩着自己就不会灼伤，但看不见路；站在绿色浮岛上可以放心把窗口拖过来看，离开前再把窗口挪远。"],
-  tower: null
+  tower: null,
+  c2rtStandard: { hp: 65, time: 160.0 }
 };

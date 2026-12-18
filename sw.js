@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hvqube-v1.4';
+const CACHE_NAME = 'hvqube-v1.5';
 const ASSETS = [
   './',
   './index.html',

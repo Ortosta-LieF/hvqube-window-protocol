@@ -181,5 +181,6 @@ window.HVQUBE_LEVEL_9 = {
     groundTop: 3520,
     wallX: 420,
     wallTop: 2070
-  }
+  },
+  c2rtStandard: { hp: 87, time: 127.3 }
 };
