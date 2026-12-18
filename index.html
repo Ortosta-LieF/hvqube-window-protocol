@@ -1428,10 +1428,11 @@
             <li style="--i:6">窗口越大罩得越多，也越容易罩住红区；窗口越小越灵活，但主角容易跑到窗口外。</li>
             <li style="--i:7">走到窗口外后主角不可见，右上角出现缩略图定位；踩在窗口外的绿区时，缩略图会额外显示平台。</li>
             <li style="--i:8">每关开始前需要把浏览器窗口最大化，游戏会自动开始；按 R 可随时重开本关。</li>
-            <li style="--i:9">第一章节共 8 关，可自由选关；通关第八关后回到章节页。通关第九关（第二章节）同样回到章节页。</li>
+            <li style="--i:9">第一章节共 8 关，可自由选关；通关第八关后回到章节页。第二章节目前 2 关（第九关高塔、第十关赤潮浮岛），通关第十关后回到章节页。</li>
             <li style="--i:10">每关左上角有计时器；通关时按剩余血量（70%）和用时（30%）综合评分（满分 100）：第 5~8 关必经路线掉血较多，剩余血量达到 70 即拿满 70 分血量分（低于 70 时按 剩余血量 ÷ 70 × 70 递减）；其余关卡剩余血量达到 90 即拿满 70 分（低于 90 时按 剩余血量 ÷ 90 × 70 递减）；时间分在标准时间内拿满 30，超时后按 1.5 倍标准时间的区间线性递减到 0。</li>
             <li style="--i:11">每关只记录历史最高分；第一章节 8 关最高分全部达到 90 分（含）及以上，即可解锁第二章节。</li>
             <li style="--i:12">第九关 · 层叠高塔：八层阶梯左右折返向上攀升，每层中台与层台都立着红柱，满跳会撞红、要收力或跳过。从塔底起点出发爬到塔顶，再向左走过断桥从最左端跳进竖井，落回两根竖向平台之间的塔底绿区；把协议窗口向下拖，罩住自己与终点即可通关。</li>
+            <li style="--i:13">第十关 · 赤潮浮岛：画面下半部整片都是赤潮巨型红区，只露出几根红潮峰。沿着石阶下到海面后，要在一连串浸在红区里的小礁石上跳到最右端的灯塔平台。踩在红区礁石上时千万别让窗口罩住自己；绿色浮岛是安全岛，站上去可以放心把窗口拖过来看路，离开前记得把窗口挪开。</li>
           </ul>
         </div>
       </div>
@@ -1472,6 +1473,7 @@
 </section>
 
 <script src="./assets/levels/level9.js"></script>
+<script src="./assets/levels/level10.js"></script>
 <script>
 (() => {
   'use strict';
@@ -1580,7 +1582,8 @@
     '深井回环',
     '锯齿协议',
     '终局回路',
-    '层叠高塔'
+    '层叠高塔',
+    '赤潮浮岛'
   ];
   const LEVEL_META = LEVEL_NAMES.map((name, i) => ({
     tag: String(i + 1).padStart(2, '0') + ' / ' + String(LEVEL_NAMES.length).padStart(2, '0'),
@@ -1588,8 +1591,8 @@
   }));
 
   // 每关的“标准时间”（秒）：时间内拿满时间分，超出后扣分
-  // 第一关 30s；第二至第六关 70s；第七、八关 90s；第九关 120s
-  const LEVEL_PARS = [30, 70, 70, 70, 70, 70, 90, 90, 120];
+  // 第一关 30s；第二至第六关 70s；第七、八关 90s；第九关 120s；第十关 150s
+  const LEVEL_PARS = [30, 70, 70, 70, 70, 70, 90, 90, 120, 150];
   const PASS_SCORE = 90;            // 第一章每关达到该分数才计入第二章解锁
   const HP_WEIGHT = 0.7;            // 血量占 70 分（满分 100）
   const HP_FULL_AT = 90;            // 剩余血量达到 90 即拿满血量分：部分关卡必经路线会消耗少量血量，评级放宽一档
@@ -1613,12 +1616,12 @@
     },
     {
       id: 2,
-      kicker: 'CHAPTER 02 · TOWER PROTOCOL',
+      kicker: 'CHAPTER 02 · TOWER & TIDE',
       title: '第二章节',
-      sub: 'SECOND CHAPTER · 8-FLOOR TOWER',
-      lead: '层层攀升，每层都难。从塔底起点出发，沿阶梯与断续红柱爬上八层高塔，再从塔顶向左走过断桥跳进竖井，落回两根竖向平台之间的塔底绿区终点。',
-      from: 8, to: 8,
-      tab: '第二章 · 高塔',
+      sub: 'SECOND CHAPTER · TOWER & RED TIDE',
+      lead: '两关两种风格：先在层层红柱间爬上八层高塔，再下到赤潮浮岛——整片海面都是红区，踏着礁石在窗口之外摸黑前行，只有绿色浮岛能让你安心把窗口拖过来。',
+      from: 8, to: 9,
+      tab: '第二章 · 2 关',
       nextText: 'CHAPTER 02 · 更多关卡筹备中'
     }
   ];
@@ -2362,6 +2365,50 @@
     return lv;
   }
 
+  /* ---------- 第十关（第二章节）：赤潮浮岛 ----------
+     - 关卡数据来自 ./assets/levels/level10.js（window.HVQUBE_LEVEL_10）；
+       本地缺失时用内置的 fallbackTideData() 兜底
+     - 整片下半区是巨型红区“赤潮”，礁石几乎全浸在红区里；绿区是安全岛
+     */
+  function fallbackTideData() {
+    const platforms = [
+      mkP(0, 1260, 420, 24, 'deck'),
+      mkP(540, 1260, 420, 24, 'deck')
+    ];
+    return {
+      name: '赤潮浮岛',
+      worldW: 1600, worldH: 1200,
+      start: { x: 120, y: 1234 },
+      goal: { x: 840, y: 1210, w: 32, h: 50 },
+      platforms, redGroups: [], greenGroups: [],
+      hints: ['（兜底地图：未找到 ./assets/levels/level10.js）'],
+      win: { x: 0, y: 800 },
+      startFrame: { w: 0.6, h: 0.66 },
+      external: false
+    };
+  }
+
+  function buildTideLevel() {
+    const raw = (typeof window !== 'undefined') ? window.HVQUBE_LEVEL_10 : null;
+    const ext = normalizeTowerData(raw);
+    if (!ext) {
+      try { console.warn('[HVqube] 未读取到 ./assets/levels/level10.js，第十关使用内置兜底数据。'); } catch (_) {}
+    }
+    const data = ext || fallbackTideData();
+    const lv = finishModern({
+      worldW: data.worldW, worldH: data.worldH,
+      platforms: data.platforms, redGroups: data.redGroups, greenGroups: data.greenGroups,
+      goal: data.goal, start: data.start, signs: data.signs,
+      tower: data.tower || null
+    });
+    const sf = data.startFrame || { w: 0.72, h: 0.78 };
+    const wv = data.win || { x: 0, y: 1040 };
+    lv.startFrame = { w: sf.w, h: sf.h };
+    lv.win = { x: wv.x, y: wv.y };
+    lv.killXMin = data.killXMin != null ? data.killXMin : -200;
+    return lv;
+  }
+
   /* ============================================================
      六、世界 / 镜头 / 协议窗口（三层分离）
      - 世界：固定的大地图（设计坐标 × level.scale = 屏幕 CSS 像素）
@@ -2769,6 +2816,7 @@
     const sc = modern ? clamp(Math.max(cssW / WIDE_VIEW_W, cssH / WIDE_VIEW_H), 0.75, 2.2) : 1;
 
     if (idx === CHAPTER1_COUNT) level = buildTowerLevel();
+    else if (idx === CHAPTER1_COUNT + 1) level = buildTideLevel();
     else level = modern ? buildModernLevel(idx) : buildLegacyLevel(idx, cssW, cssH);
     level.scale = sc;
     level.entryCssW = cssW;
@@ -2999,8 +3047,15 @@
     if (activeChapter === 1) {
       chapterProgress.innerHTML = '已通关 <strong>' + ch1Cleared + ' / ' + CHAPTER1_COUNT + '</strong> · 90 分达标 <strong>' + qualified + ' / ' + CHAPTER1_COUNT + '</strong>';
     } else {
-      const b = bestScores[8];
-      chapterProgress.innerHTML = '已通关 <strong>' + (clearedLevels.has(8) ? 1 : 0) + ' / 1</strong> · 最高 <strong>' + (b ? b.score + ' 分' : '--') + '</strong>';
+      const chTotal = ch.to - ch.from + 1;
+      let chCleared = 0;
+      let chBest = -1;
+      for (let i = ch.from; i <= ch.to; i++) {
+        if (clearedLevels.has(i)) chCleared++;
+        const b = bestScores[i];
+        if (b && b.score > chBest) chBest = b.score;
+      }
+      chapterProgress.innerHTML = '已通关 <strong>' + chCleared + ' / ' + chTotal + '</strong> · 最高 <strong>' + (chBest >= 0 ? chBest + ' 分' : '--') + '</strong>';
     }
     chapterBadge.classList.toggle('is-on', activeChapter === 1 && ch1AllCleared);
     chapterUnlockBadge.classList.toggle('is-on', unlocked && activeChapter === 1);
@@ -3032,7 +3087,7 @@
     levelGrid.hidden = viewLocked;
     chapterNext.hidden = viewLocked;
     chapterNext.textContent = activeChapter === 1
-      ? (unlocked ? 'CHAPTER 02 · 已解锁 · 高塔待启' : CHAPTERS[0].nextText)
+      ? (unlocked ? 'CHAPTER 02 · 已解锁 · 两关待启' : CHAPTERS[0].nextText)
       : CHAPTERS[1].nextText;
 
     chapterLock.hidden = !viewLocked;
@@ -3221,7 +3276,7 @@
       if (justUnlocked) lines.push('第一章节 8 关全部达到 90 分，第二章节已解锁！');
       else if (q < CHAPTER1_COUNT) lines.push('第二章解锁进度：' + q + ' / ' + CHAPTER1_COUNT + ' 关达到 90 分');
     } else if (isChapterEnd) {
-      lines.push('八层高塔登顶完成！');
+      lines.push('第二章节全部通关！');
     }
     showOverlay({
       kicker: LEVEL_META[levelIndex].tag + ' · CLEAR' + (res.isNewBest ? ' · NEW BEST' : ''),
@@ -4226,12 +4281,20 @@
   }
 
   function init() {
-    // 第九关名称以外部数据为准（window.HVQUBE_LEVEL_9 由 ./assets/levels/level9.js 提供）
-    const extName = (typeof window !== 'undefined' && window.HVQUBE_LEVEL_9 &&
-      typeof window.HVQUBE_LEVEL_9.name === 'string') ? window.HVQUBE_LEVEL_9.name.trim() : '';
-    if (extName) {
-      LEVEL_NAMES[8] = extName;
-      LEVEL_META[8] = { tag: '09 / 09', name: extName };
+    // 第九、十关名称以外部数据为准（./assets/levels/level9.js、level10.js）
+    const extList = [
+      { idx: 8, data: (typeof window !== 'undefined') ? window.HVQUBE_LEVEL_9 : null },
+      { idx: 9, data: (typeof window !== 'undefined') ? window.HVQUBE_LEVEL_10 : null }
+    ];
+    for (const item of extList) {
+      const d = item.data;
+      const nm = (d && typeof d.name === 'string') ? d.name.trim() : '';
+      if (!nm) continue;
+      LEVEL_NAMES[item.idx] = nm;
+      LEVEL_META[item.idx] = {
+        tag: String(item.idx + 1).padStart(2, '0') + ' / ' + String(LEVEL_META.length).padStart(2, '0'),
+        name: nm
+      };
     }
     buildLevelCards();
     refreshChapter();
