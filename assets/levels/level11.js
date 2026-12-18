@@ -278,7 +278,7 @@ window.HVQUBE_LEVEL_11 = {
   },
   "killXMin": -700,
   "c2rtStandard": {
-    "hp": 72,
+    "hp": 46,
     "time": 112.6
   }
 };
