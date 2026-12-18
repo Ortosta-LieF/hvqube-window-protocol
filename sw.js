@@ -1,8 +1,4 @@
-/* HVqube: Window Protocol · Service Worker
- * 只在 http/https 下由 index.html 注册；file:// 本地双击打开时不注册。
- * 策略：缓存优先，缓存没有时再走网络。
- */
-const CACHE_NAME = 'hvqube-v1';
+const CACHE_NAME = 'hvqube-v1.1';
 const ASSETS = [
   './',
   './index.html',
