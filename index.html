@@ -1420,9 +1420,9 @@
           <h3>游戏玩法</h3>
           <ul class="rules-list rules-text">
             <li style="--i:0">协议窗口就是安全区，也是唯一的取景口：窗口之外完全不可见。</li>
-            <li style="--i:1">主角完全在窗口内时安全；在窗口内碰到“完全落在窗口内”的红区会快速掉血——红区只要有一部分在窗口外就不生效。</li>
+            <li style="--i:1">主角完全在窗口内时安全；在窗口内碰到红区会快速掉血（窗口顶部的黑色标题栏算窗口外）。</li>
             <li style="--i:2">主角走到窗口外会缓慢流失生命，但红区和绿区在窗口外不会流失。</li>
-            <li style="--i:3">绿区窗口内外都绝对安全；红区在窗口外（或没有完全进入窗口）也不会造成伤害。</li>
+            <li style="--i:3">绿区窗口内外都绝对安全；红区在窗口外也安全。</li>
             <li style="--i:4">终点门也一样：必须完全在窗口内碰到它才算通关。</li>
             <li style="--i:5">拖住标题栏移动窗口；推到屏幕边缘继续推，镜头会跟着滚动，松手后窗口自动回弹，把前方地图多露出来。</li>
             <li style="--i:6">窗口越大罩得越多，也越容易罩住红区；窗口越小越灵活，但主角容易跑到窗口外。</li>
@@ -1628,7 +1628,7 @@
   }
 
   const DEATH_DESC = {
-    red: '红区只有整个落在窗口内时才会造成伤害。',
+    red: '红区只在你位于窗口内时造成伤害（顶部黑色标题栏算窗口外）。',
     void: '窗口外，只有红区和绿区里不会流失生命。',
     fall: '坠出了地图。'
   };
@@ -1742,11 +1742,17 @@
   /**
    * 当前协议窗口覆盖的世界矩形（判定“窗口内 / 窗口外”只看这个）。
    * 窗口只是屏幕里的一个框：屏幕坐标 → 世界坐标 = cam + winFrame / scale。
+   * 顶部黑色标题栏（FRAME_TITLE_H）算窗口外：真正的“窗口内”从标题栏下沿开始。
    */
   function windowRect() {
     if (!level) return { x: 0, y: 0, w: 1, h: 1 };
     const s = level.scale || 1;
-    return { x: camX + winFrame.x / s, y: camY + winFrame.y / s, w: winFrame.w / s, h: winFrame.h / s };
+    return {
+      x: camX + winFrame.x / s,
+      y: camY + (winFrame.y + FRAME_TITLE_H) / s,
+      w: winFrame.w / s,
+      h: Math.max(0, winFrame.h - FRAME_TITLE_H) / s
+    };
   }
 
   function viewSize() {
@@ -1770,21 +1776,6 @@
     return false;
   }
 
-  /**
-   * 主角是否碰到“窗口内生效的红区”：红区矩形必须整个完全落在协议窗口里才算数。
-   * 只要有一部分在窗口外（例如贴在窗口上/下边框、跨过边框），就按窗口外的红区处理，不会灼烧；
-   * 因此从下方往上跳、只碰到窗口外（或一半在外）的红区时不会掉血。
-   */
-  function playerTouchingRedInWindow() {
-    if (!player || !level) return false;
-    const w = windowRect();
-    for (const z of level.redRects) {
-      if (!isRectFullyInside(z.x, z.y, z.w, z.h, w.x, w.y, w.w, w.h)) continue;
-      if (rectsOverlap(player.x, player.y, PH, PH, z.x, z.y, z.w, z.h)) return true;
-    }
-    return false;
-  }
-
   /** 主角是否碰到绿区：绿区在窗口内外都绝对安全 */
   function playerTouchingGreen() {
     if (!player || !level) return false;
@@ -1795,12 +1786,10 @@
   }
 
   function evaluateZone() {
-    if (!player || !level) return { inside: true, touching: false, burning: false, green: false };
+    if (!player || !level) return { inside: true, touching: false, green: false };
     const w = windowRect();
     const inside = isRectFullyInside(player.x, player.y, PH, PH, w.x, w.y, w.w, w.h);
-    const touching = playerTouchingRed();
-    // burning：人在窗口内 + 碰到完全位于窗口内的红区（窗口外 / 未完全进入窗口的红区不生效）
-    return { inside, touching, burning: inside && playerTouchingRedInWindow(), green: playerTouchingGreen() };
+    return { inside, touching: playerTouchingRed(), green: playerTouchingGreen() };
   }
 
   /** 玩家碰到的告示牌（后画的优先） */
@@ -2435,17 +2424,18 @@
     const by = Math.min(comfortBand(), spanY / 2);
     winFrame.x = clamp(Math.round(psx - winFrame.w * 0.32), bx, spanX - bx);
     winFrame.y = clamp(Math.round(psy - winFrame.h * 0.46), by, spanY - by);
-    // 兜底：起点（含一点余量）必须完整落在窗口里
+    // 兜底：起点（含一点余量）必须完整落在窗口内容区里（顶部标题栏算窗口外，要多留 FRAME_TITLE_H）
     const psz = PH * s;
     const pad = 18;
+    const padTop = FRAME_TITLE_H + 12;
     // 初始摆放尽量避开左上角 HUD 卡片（约 300×140），别把标题栏压住
     if (winFrame.x < 320 && winFrame.y < 146) {
       const ny = Math.min(146, spanY);
-      if (psy - pad >= ny && psy + psz + pad <= ny + winFrame.h) winFrame.y = ny;
+      if (psy - padTop >= ny && psy + psz + pad <= ny + winFrame.h) winFrame.y = ny;
     }
     if (psx - pad < winFrame.x) winFrame.x = clamp(Math.floor(psx - pad), 0, spanX);
     if (psx + psz + pad > winFrame.x + winFrame.w) winFrame.x = clamp(Math.ceil(psx + psz + pad - winFrame.w), 0, spanX);
-    if (psy - pad < winFrame.y) winFrame.y = clamp(Math.floor(psy - pad), 0, spanY);
+    if (psy - padTop < winFrame.y) winFrame.y = clamp(Math.floor(psy - padTop), 0, spanY);
     if (psy + psz + pad > winFrame.y + winFrame.h) winFrame.y = clamp(Math.ceil(psy + psz + pad - winFrame.h), 0, spanY);
     frameDrag = null;
     frameSnap = null;
@@ -2798,7 +2788,7 @@
     levelName.textContent = LEVEL_META[idx].name;
 
     const z = evaluateZone();
-    syncStatus(z.inside, z.touching, z.green, z.burning);
+    syncStatus(z.inside, z.touching, z.green);
     syncHud();
     lastT = performance.now();
   }
@@ -2826,7 +2816,7 @@
     const z = evaluateZone();
     state = 'playing';
     waitKind = null;
-    syncStatus(z.inside, z.touching, z.green, z.burning);
+    syncStatus(z.inside, z.touching, z.green);
     syncHud();
     lastT = performance.now();
   }
@@ -3279,12 +3269,11 @@
     signToast.classList.add('show');
   }
 
-  function syncStatus(inside, touching, green, burning) {
+  function syncStatus(inside, touching, green) {
     // 绿区优先：只要碰到绿区，无论窗口内外都显示为安全，且不触发任何掉血
-    // “窗口内灼烧”只看 burning（红区必须完全落在窗口内）
     const mode = green
       ? (inside ? 'greenIn' : 'greenOut')
-      : (inside ? (burning ? 'burn' : 'safe') : (touching ? 'cover' : 'drain'));
+      : (inside ? (touching ? 'burn' : 'safe') : (touching ? 'cover' : 'drain'));
 
     if (mode === uiModeCache) return;
     uiModeCache = mode;
@@ -3388,11 +3377,11 @@
   }
 
   /**
-   * 判定顺序（全部以“主角当前是否完全在窗口内”为准）：
-   *   1. 窗口内 + 碰到完全位于窗口内的红区 -> 大量掉血
-   *   2. 窗口外 + 碰到红区                 -> 安全，完全不掉血（也不受虚空影响）
-   *   3. 窗口外 + 不在红区                 -> 缓慢流失生命
-   *   4. 窗口内 + 其他情况                 -> 安全，且不会回血（没完全进入窗口的红区不生效）
+   * 判定顺序（全部以“主角当前是否完全在窗口内”为准；窗口顶部黑色标题栏算窗口外）：
+   *   1. 窗口内 + 碰到红区   -> 大量掉血
+   *   2. 窗口外 + 碰到红区   -> 安全，完全不掉血（也不受虚空影响）
+   *   3. 窗口外 + 不在红区   -> 缓慢流失生命
+   *   4. 窗口内 + 不在红区   -> 安全，且不会回血
    */
   function updateGame(dt) {
     hurtPulse = Math.max(0, hurtPulse - dt * 5);
@@ -3403,7 +3392,6 @@
     const z = evaluateZone();
     const inside = z.inside;
     const touching = z.touching;
-    const burning = z.burning;
     const green = z.green;
 
     // 镜头不自动追随主角：世界钉在显示器上，只有视口本身在显示器上移动才会看到地图的另一段。
@@ -3416,7 +3404,7 @@
     // 绿区绝对安全：优先于红区与虚空，窗口内外都不掉血
     if (green) {
       hurtPulse = Math.max(0, hurtPulse - dt * 5);
-    } else if (inside && burning) {
+    } else if (inside && touching) {
       hp -= RED_DPS * dt;
       hurtPulse = 1;
       deathReason = 'red';
@@ -3430,15 +3418,15 @@
       return;
     }
 
-    if (inside && !burning &&
+    if (inside && !touching &&
         rectsOverlap(player.x, player.y, PH, PH, level.goal.x, level.goal.y, level.goal.w, level.goal.h)) {
-      syncStatus(inside, touching, green, burning);
+      syncStatus(inside, touching, green);
       syncHud();
       completeLevel();
       return;
     }
 
-    syncStatus(inside, touching, green, burning);
+    syncStatus(inside, touching, green);
     syncHud();
   }
 
@@ -4045,7 +4033,7 @@
       hurtPulse = Math.max(0, hurtPulse - dt * 5);
       if (level && player) {
         const z = evaluateZone();
-        syncStatus(z.inside, z.touching, z.green, z.burning);
+        syncStatus(z.inside, z.touching, z.green);
       }
     }
 
@@ -4151,7 +4139,7 @@
           hideOverlay();
           state = 'playing';
           waitKind = null;
-          syncStatus(z.inside, z.touching, z.green, z.burning);
+          syncStatus(z.inside, z.touching, z.green);
           syncHud();
           lastT = performance.now();
         }
