@@ -19,6 +19,8 @@
     --red-deep:#b92a27;
     --green:#3f9d5a;
     --green-deep:#2b6e3c;
+    --purple:#8b3fd6;
+    --purple-deep:#5f239e;
     --teal:#2c8c7d;
     --tan:#c99b6d;
     --tan-deep:#5b3f27;
@@ -78,6 +80,12 @@
   body.is-burning .vignette{
     opacity:1;
     animation:edgePulse 1.1s ease-in-out infinite;
+  }
+  /* 紫区：窗口内外都会造成伤害，而且比红区更快 —— 紫色边缘预警 */
+  body.is-purple .vignette{
+    opacity:1;
+    background:radial-gradient(ellipse at center, rgba(139,63,214,0) 40%, rgba(139,63,214,.20) 78%, rgba(139,63,214,.42) 100%);
+    animation:edgePulse .82s ease-in-out infinite;
   }
 
   /* ============ 左上角 HUD ============ */
@@ -188,6 +196,15 @@
     animation:blink .74s steps(2,end) infinite;
   }
   /* 绿区：窗口内外都绝对安全，用稳定的绿色状态提示 */
+  body.is-purple .state-chip{
+    border-color:rgba(139,63,214,.55);
+    background:rgba(246,239,255,.92);
+    color:var(--purple-deep);
+  }
+  body.is-purple .state-dot{
+    background:var(--purple);
+    animation:blink .46s steps(2,end) infinite;
+  }
   body.is-shelter .state-chip{
     border-color:rgba(63,157,90,.55);
     background:rgba(238,250,241,.9);
@@ -232,6 +249,11 @@
   body.is-burning .hp-fill{
     background:var(--red);
     animation:hpFlash .74s ease-in-out infinite;
+  }
+  body.is-purple .hp-track{background:rgba(139,63,214,.20);}
+  body.is-purple .hp-fill{
+    background:var(--purple);
+    animation:hpFlash .46s ease-in-out infinite;
   }
   .hud-time-row{
     display:flex;
@@ -1362,7 +1384,7 @@
 
 <aside class="minimap" id="mmPanel" aria-hidden="true">
   <div class="mm-head"><span id="mmTitle">缩略图</span><strong id="mmNote">WINDOW / RED / GREEN / YOU</strong></div>
-  <canvas id="mmCanvas" aria-label="窗口外缩略图：只显示窗口边界、红区、绿区与主角位置"></canvas>
+  <canvas id="mmCanvas" aria-label="窗口外缩略图：只显示窗口边界、红区、紫区、绿区与主角位置"></canvas>
 </aside>
 
 <div class="sign-toast" id="signToast" aria-live="polite"><b>SIGN / 告示</b><span id="signText"></span></div>
@@ -1423,16 +1445,17 @@
             <li style="--i:1">主角完全在窗口内时安全；在窗口内碰到红区会快速掉血（窗口顶部的黑色标题栏算窗口外）。</li>
             <li style="--i:2">主角走到窗口外会缓慢流失生命，但红区和绿区在窗口外不会流失。</li>
             <li style="--i:3">绿区窗口内外都绝对安全；红区在窗口外也安全。</li>
-            <li style="--i:4">终点门也一样：必须完全在窗口内碰到它才算通关。</li>
-            <li style="--i:5">拖住标题栏移动窗口；推到屏幕边缘继续推，镜头会跟着滚动，松手后窗口自动回弹，把前方地图多露出来。</li>
-            <li style="--i:6">窗口越大罩得越多，也越容易罩住红区；窗口越小越灵活，但主角容易跑到窗口外。</li>
-            <li style="--i:7">走到窗口外后主角不可见，右上角出现缩略图定位；踩在窗口外的绿区时，缩略图会额外显示平台。</li>
-            <li style="--i:8">每关开始前需要把浏览器窗口最大化，游戏会自动开始；按 R 可随时重开本关。</li>
-            <li style="--i:9">第一章节共 8 关，可自由选关；通关第八关后回到章节页。第二章节目前 2 关（第九关高塔、第十关赤潮浮岛），通关第十关后回到章节页。</li>
-            <li style="--i:10">每关左上角有计时器；通关时按剩余血量（70%）和用时（30%）综合评分（满分 100）：第 5~8 关必经路线掉血较多，剩余血量达到 70 即拿满 70 分血量分（低于 70 时按 剩余血量 ÷ 70 × 70 递减）；其余关卡剩余血量达到 90 即拿满 70 分（低于 90 时按 剩余血量 ÷ 90 × 70 递减）；时间分在标准时间内拿满 30，超时后按 1.5 倍标准时间的区间线性递减到 0。</li>
-            <li style="--i:11">每关只记录历史最高分；第一章节 8 关最高分全部达到 90 分（含）及以上，即可解锁第二章节。</li>
-            <li style="--i:12">第九关 · 层叠高塔：八层阶梯左右折返向上攀升，每层中台与层台都立着红柱，满跳会撞红、要收力或跳过。从塔底起点出发爬到塔顶，再向左走过断桥从最左端跳进竖井，落回两根竖向平台之间的塔底绿区；把协议窗口向下拖，罩住自己与终点即可通关。</li>
-            <li style="--i:13">第十关 · 赤潮浮岛：画面下半部整片都是赤潮巨型红区，只露出几根红潮峰。沿着石阶下到海面后，要在一连串浸在红区里的小礁石上跳到最右端的灯塔平台。踩在红区礁石上时千万别让窗口罩住自己；绿色浮岛是安全岛，站上去可以放心把窗口拖过来看路，离开前记得把窗口挪开。</li>
+            <li style="--i:4">紫区在窗口内外都会造成伤害，而且扣血速度比窗口内的红区还要快；绿区仍然优先于紫区，站在绿区里不会掉血。</li>
+            <li style="--i:5">终点门也一样：必须完全在窗口内碰到它才算通关。</li>
+            <li style="--i:6">拖住标题栏移动窗口；推到屏幕边缘继续推，镜头会跟着滚动，松手后窗口自动回弹，把前方地图多露出来。</li>
+            <li style="--i:7">窗口越大罩得越多，也越容易罩住红区；窗口越小越灵活，但主角容易跑到窗口外。</li>
+            <li style="--i:8">走到窗口外后主角不可见，右上角出现缩略图定位；踩在窗口外的绿区时，缩略图会额外显示平台。</li>
+            <li style="--i:9">每关开始前需要把浏览器窗口最大化，游戏会自动开始；按 R 可随时重开本关。</li>
+            <li style="--i:10">第一章节共 8 关，可自由选关；通关第八关后回到章节页。第二章节目前 3 关（第九关高塔、第十关赤潮浮岛、第十一关径向迷宫），通关第十一关后回到章节页。</li>
+            <li style="--i:11">每关左上角有计时器；通关时按剩余血量（70%）和用时（30%）综合评分（满分 100）：第 5~8 关必经路线掉血较多，剩余血量达到 70 即拿满 70 分血量分（低于 70 时按 剩余血量 ÷ 70 × 70 递减）；其余关卡剩余血量达到 90 即拿满 70 分（低于 90 时按 剩余血量 ÷ 90 × 70 递减）；时间分在标准时间内拿满 30，超时后按 1.5 倍标准时间的区间线性递减到 0。</li>
+            <li style="--i:12">每关只记录历史最高分；第一章节 8 关最高分全部达到 90 分（含）及以上，即可解锁第二章节。</li>
+            <li style="--i:13">第九关 · 层叠高塔：八层阶梯左右折返向上攀升，每层中台与层台都立着红柱，满跳会撞红、要收力或跳过。塔底左侧那根贯穿上下的巨型竖墙是紫区——窗口内外都会掉血，而且比窗口内的红区还快，不能从塔底横穿。从塔底起点出发爬到塔顶，再向左走过断桥从最左端跳进竖井，落回塔底绿区；把协议窗口向下拖，罩住自己与终点即可通关。</li>
+            <li style="--i:14">第十关 · 赤潮浮岛：画面下半部整片都是赤潮巨型红区，只露出几根红潮峰。沿着石阶下到海面后，要在一连串浸在红区里的小礁石上跳到最右端的灯塔平台。踩在红区礁石上时千万别让窗口罩住自己；绿色浮岛是安全岛，站上去可以放心把窗口拖过来看路，离开前记得把窗口挪开。</li>
           </ul>
         </div>
       </div>
@@ -1472,8 +1495,9 @@
   </div>
 </section>
 
-<script src="./assets/levels/level9.js"></script>
+<script src="./assets/levels/level9-purple.js"></script>
 <script src="./assets/levels/level10.js"></script>
+<script src="./assets/levels/level11.js"></script>
 <script>
 (() => {
   'use strict';
@@ -1549,6 +1573,7 @@
 
   // 伤害规则（每秒）：只掉血，不回血
   const RED_DPS = 300;           // 窗口内 + 红区：致命
+  const PURPLE_DPS = 600;        // 紫区：窗口内外都伤害，速度是红区的 2 倍
   const VOID_DPS = 6;            // 窗口外 + 非红区：缓慢流失
 
   // 设计参考视口尺寸（缩放基准）+ 关卡起始窗口大小
@@ -1566,6 +1591,8 @@
     ink: '#1c1e21',
     red: '#e3433e',
     redDeep: '#b92a27',
+    purple: '#8b3fd6',
+    purpleDeep: '#5f239e',
     green: '#3f9d5a',
     greenDeep: '#2b6e3c',
     tan: '#c99b6d',
@@ -1583,7 +1610,8 @@
     '锯齿协议',
     '终局回路',
     '层叠高塔',
-    '赤潮浮岛'
+    '赤潮浮岛',
+    '径向迷宫'
   ];
   const LEVEL_META = LEVEL_NAMES.map((name, i) => ({
     tag: String(i + 1).padStart(2, '0') + ' / ' + String(LEVEL_NAMES.length).padStart(2, '0'),
@@ -1591,8 +1619,8 @@
   }));
 
   // 每关的“标准时间”（秒）：时间内拿满时间分，超出后扣分
-  // 第一关 30s；第二至第六关 70s；第七、八关 90s；第九关 120s；第十关 150s
-  const LEVEL_PARS = [30, 70, 70, 70, 70, 70, 90, 90, 120, 150];
+  // 第一关 30s；第二至第六关 70s；第七、八关 90s；第九关 120s；第十关 150s；第十一关 180s
+  const LEVEL_PARS = [30, 70, 70, 70, 70, 70, 90, 90, 120, 150, 180];
   const PASS_SCORE = 90;            // 第一章每关达到该分数才计入第二章解锁
   const HP_WEIGHT = 0.7;            // 血量占 70 分（满分 100）
   const HP_FULL_AT = 90;            // 剩余血量达到 90 即拿满血量分：部分关卡必经路线会消耗少量血量，评级放宽一档
@@ -1616,12 +1644,12 @@
     },
     {
       id: 2,
-      kicker: 'CHAPTER 02 · TOWER & TIDE',
+      kicker: 'CHAPTER 02 · THREE LEVELS',
       title: '第二章节',
-      sub: 'SECOND CHAPTER · TOWER & RED TIDE',
-      lead: '两关两种风格：先在层层红柱间爬上八层高塔，再下到赤潮浮岛——整片海面都是红区，踏着礁石在窗口之外摸黑前行，只有绿色浮岛能让你安心把窗口拖过来。',
-      from: 8, to: 9,
-      tab: '第二章 · 2 关',
+      sub: 'SECOND CHAPTER · 3 LEVELS',
+      lead: '',
+      from: 8, to: 10,
+      tab: '第二章 · 3 关',
       nextText: 'CHAPTER 02 · 更多关卡筹备中'
     }
   ];
@@ -1632,7 +1660,8 @@
 
   const DEATH_DESC = {
     red: '红区只在你位于窗口内时造成伤害（顶部黑色标题栏算窗口外）。',
-    void: '窗口外，只有红区和绿区里不会流失生命。',
+    purple: '紫区在窗口内外都会造成伤害，而且掉血速度比窗口内的红区更快。',
+    void: '窗口外，只有红区和绿区里不会流失生命；紫区在窗口外同样会掉血。',
     fall: '坠出了地图。'
   };
 
@@ -1641,6 +1670,7 @@
     safe: '窗口内 · 安全',
     cover: '窗口外 · 红区',
     drain: '窗口外 · 流失',
+    purple: '紫区 · 强蚀',
     greenIn: '窗口内 · 绿区',
     greenOut: '窗口外 · 绿区'
   };
@@ -1788,11 +1818,20 @@
     return false;
   }
 
+  /** 主角是否碰到任意紫区：窗口内外都会造成伤害，且比红区更快 */
+  function playerTouchingPurple() {
+    if (!player || !level) return false;
+    for (const z of level.purpleRects || []) {
+      if (rectsOverlap(player.x, player.y, PH, PH, z.x, z.y, z.w, z.h)) return true;
+    }
+    return false;
+  }
+
   function evaluateZone() {
-    if (!player || !level) return { inside: true, touching: false, green: false };
+    if (!player || !level) return { inside: true, touching: false, green: false, purple: false };
     const w = windowRect();
     const inside = isRectFullyInside(player.x, player.y, PH, PH, w.x, w.y, w.w, w.h);
-    return { inside, touching: playerTouchingRed(), green: playerTouchingGreen() };
+    return { inside, touching: playerTouchingRed(), green: playerTouchingGreen(), purple: playerTouchingPurple() };
   }
 
   /** 玩家碰到的告示牌（后画的优先） */
@@ -1831,12 +1870,16 @@
     };
   }
 
-  /** 把红区组、绿区组摊平成碰撞矩形（绿区优先于红区） */
+  /** 把红区组、紫区组、绿区组摊平成碰撞矩形（绿区优先于紫区 / 红区） */
   function flattenZones(lv) {
     lv.redRects = [];
+    lv.purpleRects = [];
     lv.greenRects = [];
     for (const g of lv.redGroups || []) {
       for (const r of g.rects) lv.redRects.push(r);
+    }
+    for (const g of lv.purpleGroups || []) {
+      for (const r of g.rects) lv.purpleRects.push(r);
     }
     for (const g of lv.greenGroups || []) {
       for (const r of g.rects) lv.greenRects.push(r);
@@ -2256,6 +2299,7 @@
       return out;
     };
     const redGroups = toGroups(src.redGroups);
+    const purpleGroups = toGroups(src.purpleGroups);
     const greenGroups = toGroups(src.greenGroups);
     const hints = Array.isArray(src.hints)
       ? src.hints.filter((t) => typeof t === 'string' && t.trim()).map((t) => t.trim()).slice(0, 1)
@@ -2285,7 +2329,7 @@
       worldW: src.worldW, worldH: src.worldH,
       start: { x: start.x, y: start.y },
       goal: { x: goal.x, y: goal.y, w: goal.w, h: goal.h },
-      platforms, redGroups, greenGroups, hints, signs, tower,
+      platforms, redGroups, purpleGroups, greenGroups, hints, signs, tower,
       win: (src.win && num(src.win.x) && num(src.win.y)) ? { x: src.win.x, y: src.win.y } : null,
       startFrame: (src.startFrame && num(src.startFrame.w) && num(src.startFrame.h)) ? { w: src.startFrame.w, h: src.startFrame.h } : null,
       killXMin: num(src.killXMin) ? src.killXMin : null,
@@ -2323,16 +2367,16 @@
     for (const [tx, tw] of T) platforms.push(mkP(tx, topY, tw, 18, 'deck'));
     greenGroups.push(mkG([[196, topY - 34, 60, 34]]));
     redGroups.push(mkR([[700, topY - 38, 38, 38], [500, topY - 38, 38, 38], [300, topY - 38, 38, 38]]));
-    // 塔底两侧的高竖向平台（原大红墙位置）：不再造成伤害，只作为塔底的结构柱
-    platforms.push(mkP(420, 2070, 80, groundTop - 2070, 'stone'));
+    // 塔底左侧的巨型竖墙已改为紫区（窗口内外都会掉血，比红区更快）；最左侧边界柱仍作为结构保留
     platforms.push(mkP(-480, 2070, 50, groundTop - 2070, 'stone'));
+    const purpleGroups = [mkR([[420, 2070, 80, groundTop - 2070]])];
     greenGroups.push(mkG([[-430, groundTop - 134, 850, 134]]));
     return {
       name: '层叠高塔',
       worldW, worldH: 3720,
       start: { x: 530, y: groundTop - PH },
       goal: { x: -180, y: groundTop - 50, w: 32, h: 50 },
-      platforms, redGroups, greenGroups,
+      platforms, redGroups, purpleGroups, greenGroups,
       hints: ['沿阶梯一层层爬到塔顶，从最左端跳进竖井，落进塔底绿区后把协议窗口拖下来罩住终点。'],
       signs: [],
       tower: { floors, topY, shaftX: 190, groundTop, wallX: 420, wallTop: 2070 },
@@ -2352,7 +2396,7 @@
     const data = ext || fallbackTowerData();
     const lv = finishModern({
       worldW: data.worldW, worldH: data.worldH,
-      platforms: data.platforms, redGroups: data.redGroups, greenGroups: data.greenGroups,
+      platforms: data.platforms, redGroups: data.redGroups, purpleGroups: data.purpleGroups, greenGroups: data.greenGroups,
       goal: data.goal, start: data.start, signs: data.signs,
       tower: data.tower || null
     });
@@ -2397,7 +2441,7 @@
     const data = ext || fallbackTideData();
     const lv = finishModern({
       worldW: data.worldW, worldH: data.worldH,
-      platforms: data.platforms, redGroups: data.redGroups, greenGroups: data.greenGroups,
+      platforms: data.platforms, redGroups: data.redGroups, purpleGroups: data.purpleGroups, greenGroups: data.greenGroups,
       goal: data.goal, start: data.start, signs: data.signs,
       tower: data.tower || null
     });
@@ -2406,6 +2450,49 @@
     lv.startFrame = { w: sf.w, h: sf.h };
     lv.win = { x: wv.x, y: wv.y };
     lv.killXMin = data.killXMin != null ? data.killXMin : -200;
+    return lv;
+  }
+
+  /* ---------- 第十一关（第二章节）：径向迷宫 ----------
+     - 关卡数据来自 ./assets/levels/level11.js（window.HVQUBE_LEVEL_11）；
+       本地缺失时用内置的 fallbackMazeData() 兜底
+     */
+  function fallbackMazeData() {
+    const platforms = [
+      mkP(0, 3600, 420, 24, 'ledge')
+    ];
+    return {
+      name: '径向迷宫',
+      worldW: 1600, worldH: 4100,
+      start: { x: 336, y: 3614 },
+      goal: { x: 174, y: 4170, w: 32, h: 50 },
+      platforms, redGroups: [], purpleGroups: [], greenGroups: [],
+      hints: ['（兜底地图：未找到 ./assets/levels/level11.js）'],
+      win: { x: -195, y: 3140 },
+      startFrame: { w: 0.68, h: 0.74 },
+      killXMin: -700,
+      external: false
+    };
+  }
+
+  function buildMazeLevel() {
+    const raw = (typeof window !== 'undefined') ? window.HVQUBE_LEVEL_11 : null;
+    const ext = normalizeTowerData(raw);
+    if (!ext) {
+      try { console.warn('[HVqube] 未读取到 ./assets/levels/level11.js，第十一关使用内置兜底数据。'); } catch (_) {}
+    }
+    const data = ext || fallbackMazeData();
+    const lv = finishModern({
+      worldW: data.worldW, worldH: data.worldH,
+      platforms: data.platforms, redGroups: data.redGroups, purpleGroups: data.purpleGroups, greenGroups: data.greenGroups,
+      goal: data.goal, start: data.start, signs: data.signs,
+      tower: data.tower || null
+    });
+    const sf = data.startFrame || { w: 0.68, h: 0.74 };
+    const wv = data.win || { x: -195, y: 3140 };
+    lv.startFrame = { w: sf.w, h: sf.h };
+    lv.win = { x: wv.x, y: wv.y };
+    lv.killXMin = data.killXMin != null ? data.killXMin : -700;
     return lv;
   }
 
@@ -2768,8 +2855,8 @@
     signToast.classList.remove('show');
     signText.textContent = '';
     mmTitle.textContent = '缩略图';
-    mmNote.textContent = 'WINDOW / RED / GREEN / YOU';
-    mmCanvas.setAttribute('aria-label', '窗口外缩略图：只显示窗口边界、红区、绿区与主角位置');
+    mmNote.textContent = 'WINDOW / RED / PURPLE / GREEN / YOU';
+    mmCanvas.setAttribute('aria-label', '窗口外缩略图：只显示窗口边界、红区、紫区、绿区与主角位置');
   }
 
   function resetPlayer() {
@@ -2804,7 +2891,7 @@
       player = null;
       state = 'waiting';
       waitKind = 'maximize';
-      document.body.classList.remove('is-outside', 'is-draining', 'is-burning', 'is-shelter');
+      document.body.classList.remove('is-outside', 'is-draining', 'is-burning', 'is-shelter', 'is-purple');
       mmPanel.setAttribute('aria-hidden', 'true');
       resetUiCaches();
       showMaximizeOverlay();
@@ -2817,6 +2904,7 @@
 
     if (idx === CHAPTER1_COUNT) level = buildTowerLevel();
     else if (idx === CHAPTER1_COUNT + 1) level = buildTideLevel();
+    else if (idx === CHAPTER1_COUNT + 2) level = buildMazeLevel();
     else level = modern ? buildModernLevel(idx) : buildLegacyLevel(idx, cssW, cssH);
     level.scale = sc;
     level.entryCssW = cssW;
@@ -2836,7 +2924,7 @@
     levelName.textContent = LEVEL_META[idx].name;
 
     const z = evaluateZone();
-    syncStatus(z.inside, z.touching, z.green);
+    syncStatus(z.inside, z.touching, z.green, z.purple);
     syncHud();
     lastT = performance.now();
   }
@@ -2864,7 +2952,7 @@
     const z = evaluateZone();
     state = 'playing';
     waitKind = null;
-    syncStatus(z.inside, z.touching, z.green);
+    syncStatus(z.inside, z.touching, z.green, z.purple);
     syncHud();
     lastT = performance.now();
   }
@@ -3030,7 +3118,8 @@
     chapterKicker.textContent = ch.kicker;
     chapterTitleEl.textContent = ch.title;
     chapterSub.textContent = ch.sub;
-    chapterLead.textContent = ch.lead;
+    chapterLead.textContent = ch.lead || '';
+    chapterLead.hidden = !ch.lead;
 
     // 章节标签
     tabChapter1.textContent = CHAPTERS[0].tab;
@@ -3087,7 +3176,7 @@
     levelGrid.hidden = viewLocked;
     chapterNext.hidden = viewLocked;
     chapterNext.textContent = activeChapter === 1
-      ? (unlocked ? 'CHAPTER 02 · 已解锁 · 两关待启' : CHAPTERS[0].nextText)
+      ? (unlocked ? 'CHAPTER 02 · 已解锁 · ' + (CHAPTERS[1].to - CHAPTERS[1].from + 1) + ' 关待启' : CHAPTERS[0].nextText)
       : CHAPTERS[1].nextText;
 
     chapterLock.hidden = !viewLocked;
@@ -3134,7 +3223,7 @@
     rulesPanel.classList.remove('open');
     rulesPanel.setAttribute('aria-hidden', 'true');
 
-    document.body.classList.remove('is-home', 'is-outside', 'is-draining', 'is-burning', 'is-shelter', 'is-modal');
+    document.body.classList.remove('is-home', 'is-outside', 'is-draining', 'is-burning', 'is-shelter', 'is-purple', 'is-modal');
     resetUiCaches();
     mmPanel.setAttribute('aria-hidden', 'true');
 
@@ -3324,21 +3413,28 @@
     signToast.classList.add('show');
   }
 
-  function syncStatus(inside, touching, green) {
+  /**
+   * 状态显示：绿区优先（绝对安全）→ 紫区（窗口内外都强蚀）→ 红区 / 虚空。
+   * 紫区在窗口内外共用同一条文案，因此 is-outside / 缩略图显隐要独立同步（不能只在 mode 变化时才更新）。
+   */
+  function syncStatus(inside, touching, green, purple) {
     // 绿区优先：只要碰到绿区，无论窗口内外都显示为安全，且不触发任何掉血
     const mode = green
       ? (inside ? 'greenIn' : 'greenOut')
-      : (inside ? (touching ? 'burn' : 'safe') : (touching ? 'cover' : 'drain'));
+      : purple
+        ? 'purple'
+        : (inside ? (touching ? 'burn' : 'safe') : (touching ? 'cover' : 'drain'));
 
+    document.body.classList.toggle('is-outside', !inside);
+    mmPanel.setAttribute('aria-hidden', inside ? 'true' : 'false');
     if (mode === uiModeCache) return;
     uiModeCache = mode;
 
-    document.body.classList.toggle('is-outside', !inside);
     document.body.classList.toggle('is-draining', mode === 'drain');
     document.body.classList.toggle('is-burning', mode === 'burn');
     document.body.classList.toggle('is-shelter', mode === 'greenIn' || mode === 'greenOut');
+    document.body.classList.toggle('is-purple', mode === 'purple');
     stateText.textContent = MODE_TEXT[mode];
-    mmPanel.setAttribute('aria-hidden', inside ? 'true' : 'false');
   }
 
   function syncHud() {
@@ -3433,10 +3529,12 @@
 
   /**
    * 判定顺序（全部以“主角当前是否完全在窗口内”为准；窗口顶部黑色标题栏算窗口外）：
-   *   1. 窗口内 + 碰到红区   -> 大量掉血
-   *   2. 窗口外 + 碰到红区   -> 安全，完全不掉血（也不受虚空影响）
-   *   3. 窗口外 + 不在红区   -> 缓慢流失生命
-   *   4. 窗口内 + 不在红区   -> 安全，且不会回血
+   *   1. 碰到绿区                 -> 绝对安全（优先于紫区 / 红区 / 虚空）
+   *   2. 碰到紫区                 -> 窗口内外都大量掉血（比红区更快）
+   *   3. 窗口内 + 碰到红区       -> 大量掉血
+   *   4. 窗口外 + 碰到红区       -> 安全，完全不掉血（也不受虚空影响）
+   *   5. 窗口外 + 不在红区       -> 缓慢流失生命
+   *   6. 窗口内 + 不在红区       -> 安全，且不会回血
    */
   function updateGame(dt) {
     hurtPulse = Math.max(0, hurtPulse - dt * 5);
@@ -3448,6 +3546,7 @@
     const inside = z.inside;
     const touching = z.touching;
     const green = z.green;
+    const purple = z.purple;
 
     // 镜头不自动追随主角：世界钉在显示器上，只有视口本身在显示器上移动才会看到地图的另一段。
     // 主角能真正走出取景框（窗口），取景框也不会为了主角而移动。
@@ -3456,9 +3555,14 @@
     const sign = playerTouchSign();
     if (sign !== activeSign) { activeSign = sign; syncSignText(sign); }
 
-    // 绿区绝对安全：优先于红区与虚空，窗口内外都不掉血
+    // 绿区绝对安全：优先于紫区、红区与虚空，窗口内外都不掉血
     if (green) {
       hurtPulse = Math.max(0, hurtPulse - dt * 5);
+    } else if (purple) {
+      // 紫区：窗口内外都会造成伤害，且扣血速度比窗口内的红区更快
+      hp -= PURPLE_DPS * dt;
+      hurtPulse = 1;
+      deathReason = 'purple';
     } else if (inside && touching) {
       hp -= RED_DPS * dt;
       hurtPulse = 1;
@@ -3473,15 +3577,15 @@
       return;
     }
 
-    if (inside && !touching &&
+    if (inside && !touching && !purple &&
         rectsOverlap(player.x, player.y, PH, PH, level.goal.x, level.goal.y, level.goal.w, level.goal.h)) {
-      syncStatus(inside, touching, green);
+      syncStatus(inside, touching, green, purple);
       syncHud();
       completeLevel();
       return;
     }
 
-    syncStatus(inside, touching, green);
+    syncStatus(inside, touching, green, purple);
     syncHud();
   }
 
@@ -3600,6 +3704,93 @@
     grad.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = grad;
     ctx.fillRect(minX, minY, maxX - minX, glowH);
+    ctx.restore();
+    ctx.restore();
+  }
+
+  /** 紫区：窗口内外都会造成伤害的强蚀区；紫色 + 与红区相反的斜纹 + 中央脉动亮带 */
+  function drawPurpleSingle(z, t) {
+    const rad = Math.max(0, Math.min(18, z.w / 2, z.h / 2));
+    ctx.save();
+    rr(ctx, z.x, z.y, z.w, z.h, rad);
+    ctx.clip();
+    ctx.fillStyle = 'rgba(139,63,214,0.40)';
+    ctx.fillRect(z.x, z.y, z.w, z.h);
+
+    const gap = 18;
+    const stripeW = clamp(Math.min(z.w, z.h) * 0.075, 4, 8);
+    const off = (t * 16) % gap;
+    ctx.strokeStyle = 'rgba(255,255,255,0.20)';
+    ctx.lineWidth = stripeW;
+    ctx.beginPath();
+    for (let d = -z.h - gap + off; d < z.w + gap + off; d += gap) {
+      ctx.moveTo(z.x + d, z.y - 2);
+      ctx.lineTo(z.x + d + z.h + 4, z.y + z.h + 2);
+    }
+    ctx.stroke();
+
+    const band = Math.min(16, Math.max(4, z.h * 0.22));
+    const mid = ctx.createLinearGradient(0, z.y + z.h / 2 - band, 0, z.y + z.h / 2 + band);
+    mid.addColorStop(0, 'rgba(255,255,255,0)');
+    mid.addColorStop(0.5, 'rgba(255,255,255,' + (0.16 + 0.06 * Math.sin(t * 5)).toFixed(3) + ')');
+    mid.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = mid;
+    ctx.fillRect(z.x, z.y + z.h / 2 - band, z.w, band * 2);
+    ctx.restore();
+
+    ctx.save();
+    rr(ctx, z.x, z.y, z.w, z.h, rad);
+    ctx.strokeStyle = C.purpleDeep;
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /** 组合紫区：与红区相同的异形合并外描边，但使用紫色并叠加中央脉动亮带 */
+  function drawPurpleGroup(g, t) {
+    if (g.rects.length === 1) {
+      drawPurpleSingle(g.rects[0], t);
+      return;
+    }
+    const rects = g.rects;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const r of rects) {
+      if (r.x < minX) minX = r.x;
+      if (r.y < minY) minY = r.y;
+      if (r.x + r.w > maxX) maxX = r.x + r.w;
+      if (r.y + r.h > maxY) maxY = r.y + r.h;
+    }
+    ctx.save();
+    ctx.fillStyle = 'rgba(95,35,158,0.34)';
+    traceRects(rects, 2);
+    ctx.fill('nonzero');
+
+    ctx.save();
+    traceRects(rects, 0);
+    ctx.clip('nonzero');
+    ctx.fillStyle = 'rgba(139,63,214,0.40)';
+    ctx.fillRect(minX, minY, maxX - minX, maxY - minY);
+
+    const gap = 18;
+    const off = (t * 16) % gap;
+    const diagLen = (maxY - minY) + 40;
+    ctx.strokeStyle = 'rgba(255,255,255,0.20)';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    for (let d = minX - diagLen - gap + off; d < maxX + gap + off; d += gap) {
+      ctx.moveTo(d, minY - 2);
+      ctx.lineTo(d + diagLen, maxY + 2);
+    }
+    ctx.stroke();
+
+    const band = Math.min(16, Math.max(4, (maxY - minY) * 0.14));
+    const midY = (minY + maxY) / 2;
+    const grad = ctx.createLinearGradient(0, midY - band, 0, midY + band);
+    grad.addColorStop(0, 'rgba(255,255,255,0)');
+    grad.addColorStop(0.5, 'rgba(255,255,255,' + (0.16 + 0.06 * Math.sin(t * 5)).toFixed(3) + ')');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(minX, midY - band, maxX - minX, band * 2);
     ctx.restore();
     ctx.restore();
   }
@@ -3918,9 +4109,10 @@
     drawGrid(v.w, v.h);
     if (level.tower) drawTowerMarks();
 
-    // 先画平台，再画半透明红/绿区：能透过色块看到下面的路
+    // 先画平台，再画半透明红/紫/绿区：能透过色块看到下面的路
     for (const p of level.platforms) drawPlatform(p);
     for (const g of level.redGroups) drawRedGroup(g, t);
+    for (const g of level.purpleGroups || []) drawPurpleGroup(g, t);
     for (const g of level.greenGroups || []) drawGreenGroup(g, t);
     drawSigns(t);
     drawGoal(level.goal, t);
@@ -3944,7 +4136,7 @@
 
   /* ============================================================
      十二、缩略图
-     - 窗口外：窗口边界、红区、绿区与主角点；面板大小与缩放固定不变
+     - 窗口外：窗口边界、红区、紫区、绿区与主角点；面板大小与缩放固定不变
      - 窗口外 + 绿区：唯一的区别是额外画出平台
      ============================================================ */
   function resizeMinimap() {
@@ -3976,7 +4168,7 @@
       if (y + hh > maxY) maxY = y + hh;
     };
 
-    for (const z of level.redRects.concat(level.greenRects || [])) {
+    for (const z of level.redRects.concat(level.purpleRects || [], level.greenRects || [])) {
       include(z.x, z.y, z.w, z.h);
     }
     include(player.x, player.y, PH, PH);
@@ -4016,13 +4208,17 @@
       }
     }
 
-    // 2) 绿区（安全落脚点）与红区
+    // 2) 绿区（安全落脚点）、红区与紫区
     c.fillStyle = 'rgba(63,157,90,0.42)';
     for (const z of level.greenRects || []) {
       c.fillRect(mx(z.x), my(z.y), Math.max(1.5, z.w * s), Math.max(1.5, z.h * s));
     }
     c.fillStyle = 'rgba(227,67,62,0.45)';
     for (const z of level.redRects) {
+      c.fillRect(mx(z.x), my(z.y), Math.max(1.5, z.w * s), Math.max(1.5, z.h * s));
+    }
+    c.fillStyle = 'rgba(139,63,214,0.52)';
+    for (const z of level.purpleRects || []) {
       c.fillRect(mx(z.x), my(z.y), Math.max(1.5, z.w * s), Math.max(1.5, z.h * s));
     }
 
@@ -4088,11 +4284,11 @@
       hurtPulse = Math.max(0, hurtPulse - dt * 5);
       if (level && player) {
         const z = evaluateZone();
-        syncStatus(z.inside, z.touching, z.green);
+        syncStatus(z.inside, z.touching, z.green, z.purple);
       }
     }
 
-    const z = (level && player) ? evaluateZone() : { inside: true, green: false };
+    const z = (level && player) ? evaluateZone() : { inside: true, green: false, purple: false };
     draw(now / 1000, z);
   }
 
@@ -4194,7 +4390,7 @@
           hideOverlay();
           state = 'playing';
           waitKind = null;
-          syncStatus(z.inside, z.touching, z.green);
+          syncStatus(z.inside, z.touching, z.green, z.purple);
           syncHud();
           lastT = performance.now();
         }
@@ -4281,10 +4477,11 @@
   }
 
   function init() {
-    // 第九、十关名称以外部数据为准（./assets/levels/level9.js、level10.js）
+    // 第九、十、十一关名称以外部数据为准（./assets/levels/level9.js、level10.js、level11.js）
     const extList = [
       { idx: 8, data: (typeof window !== 'undefined') ? window.HVQUBE_LEVEL_9 : null },
-      { idx: 9, data: (typeof window !== 'undefined') ? window.HVQUBE_LEVEL_10 : null }
+      { idx: 9, data: (typeof window !== 'undefined') ? window.HVQUBE_LEVEL_10 : null },
+      { idx: 10, data: (typeof window !== 'undefined') ? window.HVQUBE_LEVEL_11 : null }
     ];
     for (const item of extList) {
       const d = item.data;

@@ -1,10 +1,12 @@
-const CACHE_NAME = 'hvqube-v1.2';
+const CACHE_NAME = 'hvqube-v1.4';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './assets/levels/level9.js',
+  './assets/levels/level9-purple.js',
   './assets/levels/level10.js',
+  './assets/levels/level11.js',
   './icon-192.png',
   './icon-512.png'
 ];

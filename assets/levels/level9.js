@@ -1,13 +1,10 @@
-/* HVqube: Window Protocol · 第二章节 第九关「层叠高塔」· DEV v2 测试副本
- * 数据由 index.html 的 <script src="./assets/levels/level9.js"> 直接读取（window.HVQUBE_LEVEL_9）。
- * 结构：platforms / redGroups / greenGroups 与主游戏关卡数据完全一致；
- * hints 最多 1 条简短提示（会在起点旁生成告示牌）；tower 仅用于绘制楼层标号与竖井虚线。
- *
- * 本副本相对正式版的改动：
- *  - 第 2/4/6 层 B 平台、第 3/7 层 A 平台被红区整体包住（平台与落脚空间都在红区内），
- *    窗口罩着踩上去会掉血，需要先把协议窗口移开；
- *  - 塔底左侧竖井的下落途中加了一条红区横带（x -430..420, y 2740..2920），
- *    下坠时别让窗口罩住自己。
+/* HVqube: Window Protocol · 第二章节 第九关「层叠高塔」· 紫墙版
+ * 数据由 index.html 的 <script src="./assets/levels/level9-purple.js"> 直接读取（window.HVQUBE_LEVEL_9）。
+ * 本文件是原 level9.js 的完整副本（原文件保持不变），只做了一处改动：
+ *  - 塔底左侧那根巨型竖墙（原平台 x 420..500, y 2070..3520）改为「紫区」：
+ *    从 platforms 中移除该平台，改写入 purpleGroups（x 420..500, y 2070..3520）。
+ *    紫区在窗口内外都会造成伤害，且扣血速度比窗口内的红区更快。
+ * 其余平台、红区、绿区、提示与 tower 数据均与原 level9.js 完全一致。
  */
 window.HVQUBE_LEVEL_9 = {
   name: "层叠高塔",
@@ -44,7 +41,6 @@ window.HVQUBE_LEVEL_9 = {
     { x: 600, y: 1984, w: 170, h: 18, kind: "deck" },
     { x: 390, y: 1984, w: 170, h: 18, kind: "deck" },
     { x: 190, y: 1984, w: 170, h: 18, kind: "deck" },
-    { x: 420, y: 2070, w: 80, h: 1450, kind: "stone" },
     { x: -480, y: 2070, w: 50, h: 1450, kind: "stone" }
   ],
   redGroups: [
@@ -115,6 +111,13 @@ window.HVQUBE_LEVEL_9 = {
     {
       rects: [
         { x: -430, y: 2740, w: 850, h: 180 }
+      ]
+    }
+  ],
+  purpleGroups: [
+    {
+      rects: [
+        { x: 420, y: 2070, w: 80, h: 1450 }
       ]
     }
   ],
