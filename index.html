@@ -1,14 +1,15 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>HVqube: Window Protocol</title>
-<link rel="manifest" href="./manifest.json">
-<meta name="theme-color" content="#1c1e21">
-<link rel="icon" type="image/png" href="./icon-192.png">
-<link rel="apple-touch-icon" href="./icon-192.png">
-<style>
+<html data-page-node-id="WLncNPbDVpsOFarcesGHrC" lang="zh-CN">
+<head data-page-node-id="G0FiVvKa4zGY2iGY5M89zK">
+<script data-page-node-id="mYLDwHxmBj4XrnW9ccb3OA" src="/page/page_comm/inject.js"></script>
+<meta data-page-node-id="eKLTHXcIoMuRZhki6FhBmU" charset="UTF-8">
+<meta data-page-node-id="5F4sNEI7qBrGiPUOERtTcK" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport">
+<title data-page-node-id="OF66bzPNbCETokYK5gKIn2" data-pnid-children="LlbaJciRo1j3V01cySRsS7">HVqube: Window Protocol</title>
+<link data-page-node-id="nuASUHk9zkTnKJHQ0GCnYs" href="./manifest.json" rel="manifest">
+<meta data-page-node-id="D39lpHL1HppPUQHY3LaaEq" content="#1c1e21" name="theme-color">
+<link data-page-node-id="iGN0ejGeuUdJun3OGafH7n" href="./icon-192.png" rel="icon" type="image/png">
+<link data-page-node-id="XJs2rtMutNmwrLQUH3Bosq" href="./icon-192.png" rel="apple-touch-icon">
+<style data-page-node-id="Umjk26mOGXBIpwOwMshA7Q" data-pnid-children="HkvPuw4ZrlkldBOyXTDO0M">
   :root{
     --paper:#f2efe8;
     --paper-deep:#e9e4da;
@@ -1347,115 +1348,147 @@
       transition-duration:.001ms !important;
     }
   }
+
+  /* ============ 配乐与音效开关（配乐音效版新增） ============ */
+  .sound-toggle{
+    position:fixed;
+    right:22px;
+    bottom:20px;
+    z-index:60;
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    padding:8px 14px;
+    border:1px solid rgba(28,30,33,.14);
+    border-radius:999px;
+    background:rgba(251,248,242,.92);
+    color:var(--ink);
+    font-family:var(--mono);
+    font-size:11.5px;
+    font-weight:600;
+    letter-spacing:.06em;
+    cursor:pointer;
+    box-shadow:0 4px 16px rgba(28,30,33,.06);
+    transition:transform .12s ease, background .15s ease, color .15s ease, border-color .15s ease;
+    user-select:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .sound-toggle:hover{ background:#fff; transform:translateY(-1px); }
+  .sound-toggle:active{ transform:scale(.97); }
+  .sound-toggle.is-muted{ color:var(--muted); border-color:rgba(28,30,33,.10); background:rgba(251,248,242,.78); }
+  .sound-toggle .st-dot{ width:7px; height:7px; border-radius:50%; background:var(--green); display:inline-block; }
+  .sound-toggle.is-muted .st-dot{ background:var(--red); }
+  @media (max-width:640px){ .sound-toggle{ right:12px; bottom:12px; padding:6px 11px; font-size:10.5px; } }
 </style>
 </head>
-<body class="is-home">
-<canvas id="game" aria-hidden="true"></canvas>
-<div class="vignette" aria-hidden="true"></div>
+<body data-page-node-id="qTAMbPbu7yku5ZlFI4wvua" class="is-home">
+<canvas data-page-node-id="M6dXHe9XoajsVzG9aVOdtu" aria-hidden="true" id="game"></canvas>
+<div data-page-node-id="0Ygyyph87Yx9tlsQFn7ATm" aria-hidden="true" class="vignette"></div>
 
-<header class="hud" id="hud">
-  <div class="brand">
-    <span class="cube-mark" aria-hidden="true"></span>
-    <div>
-      <div class="brand-title">HVQUBE</div>
-      <div class="brand-sub">WINDOW PROTOCOL</div>
+<header data-page-node-id="r5XVJW4XOfGrq2DY3AZYdF" class="hud" id="hud">
+  <div data-page-node-id="z0ZzPsrA5e78DeKt2xAn1S" class="brand">
+    <span data-page-node-id="deI1piAk6cfjlvPoxRew0h" aria-hidden="true" class="cube-mark"></span>
+    <div data-page-node-id="OcBQ4P46UvCa2lr809sVig">
+      <div data-page-node-id="RAbnSu44dV6Ub0GpOhaNYW" class="brand-title"><!--pnid:SlRAR0zE8JARDq3bB6iF3u-->HVQUBE</div>
+      <div data-page-node-id="vc4KxZvlmlJavukmeA6h61" class="brand-sub"><!--pnid:R5EvE4ScdQyxGtIKRWbIcT-->WINDOW PROTOCOL</div>
     </div>
-    <button type="button" class="hud-chapter-btn" id="hudChapter" title="返回章节页选关">← 章节</button>
+    <button data-page-node-id="Pws13YVb2UsTeBqb3uU2Fo" class="hud-chapter-btn" id="hudChapter" title="返回章节页选关" type="button"><!--pnid:iHMpO4IoMzoiMH5LdLEtAE-->← 章节</button>
   </div>
-  <div class="level-row">
-    <span class="level-tag" id="levelTag">01 / 09</span>
-    <span class="level-name" id="levelName">窗口之内</span>
-    <span class="state-chip"><span class="state-dot" aria-hidden="true"></span><span id="stateText">窗口内 · 安全</span></span>
+  <div data-page-node-id="hzV9R5R3JpftITuxbAlgEW" class="level-row">
+    <span data-page-node-id="Wl9qjGD2GktATImSiZ7vXD" class="level-tag" id="levelTag"><!--pnid:fILTAQAB9wYGl1an5ZxvMU-->01 / 09</span>
+    <span data-page-node-id="gycoRWjnS7RcdAqFu0OdM4" class="level-name" id="levelName"><!--pnid:DCr87B1YZKBtvIW4F1ZJen-->窗口之内</span>
+    <span data-page-node-id="psKfqhWlZpVHuYA5kkWBxL" class="state-chip"><span data-page-node-id="rlauU4ne63HzHjd1DrZ8SY" aria-hidden="true" class="state-dot"></span><span data-page-node-id="SXtV7vVuRp3iwlwbAGnv8J" id="stateText"><!--pnid:OJ2GSHEQ5eqN5OjpRVpB7h-->窗口内 · 安全</span></span>
   </div>
-  <div class="hp-row">
-    <span class="hp-label">HP</span>
-    <div class="hp-track" role="progressbar" aria-label="生命值" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="hpTrack">
-      <div class="hp-fill" id="hpFill"></div>
+  <div data-page-node-id="FubmnPzp9AJyZzj4hlB1J5" class="hp-row">
+    <span data-page-node-id="q0orn81MvaThJfsZJLTzQy" class="hp-label"><!--pnid:Wnr6MinJUD6bP4n2Nk2ghF-->HP</span>
+    <div data-page-node-id="6DkV7Mosu9pAoGyFTI5OIe" aria-label="生命值" aria-valuemax="100" aria-valuemin="0" aria-valuenow="100" class="hp-track" id="hpTrack" role="progressbar">
+      <div data-page-node-id="VV5WiVPTyynVsuFjRO3GqW" class="hp-fill" id="hpFill"></div>
     </div>
-    <span class="hp-text" id="hpText">100</span>
+    <span data-page-node-id="z5kyqz6MXAaJN9Q8qrM7Mw" class="hp-text" id="hpText"><!--pnid:o1u3Of2rDvanryoeGuAlYi-->100</span>
   </div>
-  <div class="hud-time-row">
-    <span class="ht-lab">TIME</span><span class="ht-val" id="timeText">0.0s</span>
-    <span class="ht-lab">BEST</span><span class="ht-val" id="bestText">--</span>
-    <span class="ht-lab">PAR</span><span class="ht-val" id="parText">--</span>
+  <div data-page-node-id="E6uHqNiziLylD1bmi5DKju" class="hud-time-row">
+    <span data-page-node-id="3TIePezNz1GCJraIcvXCwJ" class="ht-lab"><!--pnid:xVhVeSlLFWjfSb1YtVEY5j-->TIME</span><span data-page-node-id="AklnuHst4EPdCeVV9bR7ax" class="ht-val" id="timeText"><!--pnid:wcbbAXzb04cSQUBOt4xFeC-->0.0s</span>
+    <span data-page-node-id="VlIF2hYnjFNgC4EU8EAQx2" class="ht-lab"><!--pnid:AJ5A44zmxLZGeYkAXujE1Z-->BEST</span><span data-page-node-id="JytSSJ9O1ddWzzNMcKEohO" class="ht-val" id="bestText"><!--pnid:RcswlmKIsBxJhYXhUSqJUw-->--</span>
+    <span data-page-node-id="ruzvEabup8GgPewfHMVKja" class="ht-lab"><!--pnid:jjmoewGqf4oNzzzCEjI98v-->PAR</span><span data-page-node-id="JVj3NhbMqa2gHk5BW1P48m" class="ht-val" id="parText"><!--pnid:Dtn0HWTO8awV7hPrNgQM4c-->--</span>
   </div>
-  <div class="key-legend" aria-hidden="true">A/D 移动 · SPACE 跳 · R 重开 · F 最大 / G 还原</div>
+  <div data-page-node-id="K3OY7OtZEG1MZCH6t2DakL" aria-hidden="true" class="key-legend"><!--pnid:VmOK0ZbqiWbY1pjU8tMPMF-->A/D 移动 · SPACE 跳 · R 重开 · F 最大 / G 还原 · M 静音</div>
 </header>
+<button id="soundToggle" class="sound-toggle" type="button" title="开关音乐与音效（快捷键 M）" aria-pressed="true"><span class="st-dot"></span><span id="soundToggleLabel">声音：开</span></button>
 
-<aside class="minimap" id="mmPanel" aria-hidden="true">
-  <div class="mm-head"><span id="mmTitle">缩略图</span><strong id="mmNote">WINDOW / RED / GREEN / YOU</strong></div>
-  <canvas id="mmCanvas" aria-label="窗口外缩略图：只显示窗口边界、红区、紫区、绿区与主角位置"></canvas>
+<aside data-page-node-id="s9gUbheH1cJavtHaYvPy57" aria-hidden="true" class="minimap" id="mmPanel">
+  <div data-page-node-id="ZeHa7sG25dlzVjRfagSRGX" class="mm-head"><span data-page-node-id="AueUKVrXb3BepWUqkdFMqc" id="mmTitle"><!--pnid:xx9FBeHf3JPOJTmwbpHZcI-->缩略图</span><strong data-page-node-id="wO5RrvleiWtQafWsl7ycte" id="mmNote"><!--pnid:P1FsSxBdcAd28nEvFlRhXN-->WINDOW / RED / GREEN / YOU</strong></div>
+  <canvas data-page-node-id="aW3pRPeYOTrY01c305jX4c" aria-label="窗口外缩略图：只显示窗口边界、红区、紫区、绿区与主角位置" id="mmCanvas"></canvas>
 </aside>
 
-<div class="sign-toast" id="signToast" aria-live="polite"><b>SIGN / 告示</b><span id="signText"></span></div>
+<div data-page-node-id="Cetzv35CwBeGi86IZUzRyr" aria-live="polite" class="sign-toast" id="signToast"><b data-page-node-id="v9kURGZhODBHNY4mq5k3gc"><!--pnid:IhHPOkBSmmZrJTQjMWBc61-->SIGN / 告示</b><span data-page-node-id="Bup9s0ukgHtC6MkYzAUWmF" id="signText"></span></div>
 
-<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="ovTitle" aria-hidden="true">
-  <div class="overlay-card">
-    <div class="ov-kicker" id="ovKicker">PROTOCOL</div>
-    <h1 id="ovTitle">窗口协议</h1>
-    <p id="ovDesc"></p>
-    <div class="ov-actions">
-      <button type="button" class="ov-btn" id="ovBtn">继续</button>
-      <span class="ov-key" id="ovKey">ENTER</span>
+<div data-page-node-id="DjqRfxwoI1ttt3lybXKHYj" aria-hidden="true" aria-labelledby="ovTitle" aria-modal="true" class="overlay" id="overlay" role="dialog">
+  <div data-page-node-id="PavUCqkOvNI9tH1BMl9GIc" class="overlay-card">
+    <div data-page-node-id="b0ATGERl7GDm4A3tJrmsJd" class="ov-kicker" id="ovKicker"><!--pnid:SeNA54TDH9B5MEvtUNHbpA-->PROTOCOL</div>
+    <h1 data-page-node-id="EuSPQdIQrhpbjZlx8u9THM" id="ovTitle"><!--pnid:tOGe57NJEnKalheEai5G8t-->窗口协议</h1>
+    <p data-page-node-id="XtkNIaxubCW8lwmZHPDvu7" id="ovDesc"></p>
+    <div data-page-node-id="qNnH5MwgxyVn9J8nfKrEmJ" class="ov-actions">
+      <button data-page-node-id="BWIH1Mop5uwBUEmIIi41ob" class="ov-btn" id="ovBtn" type="button"><!--pnid:dHytD93nNeDBiZCiwJHJ7z-->继续</button>
+      <span data-page-node-id="IPg2EeWiBelDrxRekLZAlO" class="ov-key" id="ovKey"><!--pnid:7TrlUCEbrR0MQdLrzYcZrT-->ENTER</span>
     </div>
   </div>
 </div>
 
-<div class="home show" id="home" aria-label="窗口协议 主页">
-  <section class="home-main" id="homeMain">
-    <div class="home-cube" aria-hidden="true"></div>
-    <h1 class="home-title">窗口协议</h1>
-    <div class="home-sub">Window Protocol</div>
-    <div class="home-actions">
-      <button type="button" class="home-btn home-btn-primary" id="homeStart">开始游戏</button>
-      <button type="button" class="home-btn" id="homeRules">游戏规则</button>
+<div data-page-node-id="nInkR4EsdevBXBsg21Lj8f" aria-label="窗口协议 主页" class="home show" id="home">
+  <section data-page-node-id="O7M5pZmFHeRQeTmbzYy2un" class="home-main" id="homeMain">
+    <div data-page-node-id="pTte21OsaltN5yfiTjJ1Z3" aria-hidden="true" class="home-cube"></div>
+    <h1 data-page-node-id="papnus6hefS5ABC5hYj9OK" class="home-title"><!--pnid:Lu8t4ZPPCwGW1hUiO2rnDP-->窗口协议</h1>
+    <div data-page-node-id="bnWiCkhfuuheYcdw0Tpk0T" class="home-sub"><!--pnid:aoQ7DVuUxv1RqzPyJIuC4j-->Window Protocol</div>
+    <div data-page-node-id="XyWzwbDLO7TSq2d1VeBpOd" class="home-actions">
+      <button data-page-node-id="fCoE0CmplpXeUoeAI4OyFI" class="home-btn home-btn-primary" id="homeStart" type="button"><!--pnid:be6SAoK19IcOEELChOEWkk-->开始游戏</button>
+      <button data-page-node-id="M6JgCPUgipGt08XKwfQKfJ" class="home-btn" id="homeRules" type="button"><!--pnid:8PfZqfg6PwgHquaFHJvFr7-->游戏规则</button>
     </div>
-    <div class="home-foot">HVQUBE · 以窗口为游戏</div>
+    <div data-page-node-id="kh7WhsOvlqIbPhanPm1RAD" class="home-foot"><!--pnid:dCRlieVymmrOZ4l0GyZ1St-->HVQUBE · 以窗口为游戏</div>
   </section>
 
-  <section class="rules-panel" id="rulesPanel" aria-hidden="true">
-    <div class="rules-card">
-      <div class="rules-head">
-        <div>
-          <div class="rules-kicker">HOW TO PLAY</div>
-          <h2 class="rules-title">游戏规则</h2>
+  <section data-page-node-id="73lpOWqlFgVFew56ZtX7AR" aria-hidden="true" class="rules-panel" id="rulesPanel">
+    <div data-page-node-id="HGAOE4BaVkRbRfZzPyfrBo" class="rules-card">
+      <div data-page-node-id="M25CCwb67uNq3IjJhgmr7l" class="rules-head">
+        <div data-page-node-id="l9GDXlsm6NP6qX8PRvF42f">
+          <div data-page-node-id="b4gQsIlCSvpkXwvHH58PU6" class="rules-kicker"><!--pnid:QHxS2oLCEQNtfKL9aus5ki-->HOW TO PLAY</div>
+          <h2 data-page-node-id="5FwRuVoi11Y6LEWs4n6PQo" class="rules-title"><!--pnid:0rBHKdIbbTpfKNg3Holvy0-->游戏规则</h2>
         </div>
-        <button type="button" class="rules-back" id="rulesBack">返回主页</button>
+        <button data-page-node-id="pJY5TrcalUdNvETcdegRio" class="rules-back" id="rulesBack" type="button"><!--pnid:RhOZ6FPSxPDv8AsbaEX9B0-->返回主页</button>
       </div>
-      <div class="rules-body">
-        <div class="rules-section">
-          <h3>按键操作</h3>
-          <ul class="rules-list">
-            <li style="--i:0"><span class="keys"><kbd>A</kbd> <kbd>D</kbd> 或 <kbd>←</kbd> <kbd>→</kbd></span><span>左右移动</span></li>
-            <li style="--i:1"><span class="keys"><kbd>空格</kbd> / <kbd>W</kbd> / <kbd>↑</kbd></span><span>跳跃</span></li>
-            <li style="--i:2"><span class="keys"><kbd>R</kbd></span><span>重开本关</span></li>
-            <li style="--i:3"><span class="keys">鼠标拖动标题栏</span><span>移动协议窗口；推到屏幕边缘继续推，地图朝该方向滚动</span></li>
-            <li style="--i:4"><span class="keys">鼠标拖动右下角</span><span>缩放协议窗口</span></li>
-            <li style="--i:5"><span class="keys"><kbd>F</kbd></span><span>窗口最大化：铺满整块屏幕</span></li>
-            <li style="--i:6"><span class="keys"><kbd>G</kbd></span><span>退出最大化：恢复原来的窗口，并自动保证主角仍在窗口内</span></li>
-            <li style="--i:7"><span class="keys"><kbd>Enter</kbd> / <kbd>空格</kbd></span><span>确认弹层里的按钮</span></li>
-            <li style="--i:8"><span class="keys">点击左上角 <kbd>← 章节</kbd></span><span>关卡中随时返回第一章节选关页</span></li>
-            <li style="--i:9"><span class="keys"><kbd>Esc</kbd></span><span>章节页返回主页；规则页关闭规则</span></li>
+      <div data-page-node-id="ipLelLpELymPgbeiuIBZvP" class="rules-body">
+        <div data-page-node-id="NWFf57bLD91TNhUbrVGbQv" class="rules-section">
+          <h3 data-page-node-id="BT33hay1T6NNpA5BDyBm2x"><!--pnid:zcuM1oJWIBqUS0bTjA866Z-->按键操作</h3>
+          <ul data-page-node-id="HKR7rVK0zc5oTlkZMfjIXj" class="rules-list">
+            <li data-page-node-id="mMr7Ian4LLffTwRn8z4BpK" style="--i:0"><span data-page-node-id="25sTtngyXjsKLcPCNQezGF" class="keys"><kbd data-page-node-id="91BQcWb4DwavcH1R9YlvZs"><!--pnid:Lov69SkENsDJ8H7Qx9IYLl-->A</kbd> <kbd data-page-node-id="vjeQRrjGGWgOLA8r8FuImn"><!--pnid:iKwo7A8lSFzYgAVsoZ3bL0-->D</kbd><!--pnid:QaqwoYiR3XQ6lhJvoTWDaM--> 或 <kbd data-page-node-id="zD8ux8hJwIMHrnB6k5Qc7H"><!--pnid:ktKTDAsXVaZf66WkZH1lEB-->←</kbd> <kbd data-page-node-id="KMyyF1ANg69zbAnfnubY7R"><!--pnid:x3V1GYaroGAYrw4QVO7SSU-->→</kbd></span><span data-page-node-id="8fcxZvFxCaCeRGmGXcjFGo"><!--pnid:VVloVtWR97cOf8C9X1jgNx-->左右移动</span></li>
+            <li data-page-node-id="FDbjnWeGVKFNPZObMHsWM6" style="--i:1"><span data-page-node-id="JuWTZi4eCUB7hOfw3Byv8d" class="keys"><kbd data-page-node-id="jL1Sum6iwrDoBPuB6YilEI"><!--pnid:Gew3V8BVQKMEugjT3FCboM-->空格</kbd><!--pnid:wU50Nb6Lg9kL9dFtvgfe37--> / <kbd data-page-node-id="VWYh1oG6bE3HGOkTWweiEq"><!--pnid:BFVreKmkaFstFAQ3shT4OB-->W</kbd><!--pnid:w4pmQ8t38Hz1wCEBU2Hfeb--> / <kbd data-page-node-id="pe2ZfjowtlL1mjoQIPpZM6"><!--pnid:VKaPDDtnpvfPNzQantvcuh-->↑</kbd></span><span data-page-node-id="iJQhIdVtgMq1i0ZIaokN00"><!--pnid:T4sN5aRdHFtFJ2rqQprsiL-->跳跃</span></li>
+            <li data-page-node-id="0KZDmzTFNFcW9RHXGicZ1P" style="--i:2"><span data-page-node-id="PtNaibalHG4Nvztx3xI70p" class="keys"><kbd data-page-node-id="7e2nMUpFn9zpBztV91iIO4"><!--pnid:w3i7POc1ZXijeXxlWaJE1y-->R</kbd></span><span data-page-node-id="HfFu5AVal1AYEQMGifYNpj"><!--pnid:U0U6O6nkUT1ZAH1zLjawId-->重开本关</span></li>
+            <li data-page-node-id="sKJGwChJGncXMB1E9hCrIj" style="--i:3"><span data-page-node-id="V9TD3nI60yRGnYj5zsQOIj" class="keys"><!--pnid:9qszoAXXKAhx8kY2se4Ixh-->鼠标拖动标题栏</span><span data-page-node-id="nrDEkIOMs5NNCwWhRcpJxB"><!--pnid:IrzJVBEEVoXQlAQqe44s6I-->移动协议窗口；推到屏幕边缘继续推，地图朝该方向滚动</span></li>
+            <li data-page-node-id="zhkZYr1muz7tnnHk9iq99J" style="--i:4"><span data-page-node-id="f6Yn4QAMWE4XN6Y788xT0I" class="keys"><!--pnid:ILfPyk4xoWHq9akCxIu95m-->鼠标拖动右下角</span><span data-page-node-id="2GZId636RcsgmgKCW63rHW"><!--pnid:CjLd61Xc6ngFfSYWatntHI-->缩放协议窗口</span></li>
+            <li data-page-node-id="zC8hELAbDx7ajEKPjfMuKk" style="--i:5"><span data-page-node-id="BdCBM41VvhHE9yevakORfH" class="keys"><kbd data-page-node-id="MrDHPp8UQFm2ldO85ePYYR"><!--pnid:QYByCo0h8IzdGhXziNCYhW-->F</kbd></span><span data-page-node-id="C7mvG93n3xx88loDVei7El"><!--pnid:YDxMsWkEJFk2TYxZ4bQbfY-->窗口最大化：铺满整块屏幕</span></li>
+            <li data-page-node-id="xN21dL1vIriqdBENvqLuTO" style="--i:6"><span data-page-node-id="Jy36re78gZFPLq9OVtNymN" class="keys"><kbd data-page-node-id="cVPyZsdp4IkmuENFDYN4UR"><!--pnid:3ZASPvzexmE4NArcVEIfN7-->G</kbd></span><span data-page-node-id="mOODtdh759ywHsV5Fi5ALp"><!--pnid:izhLNRtcDjhREtcYSTbSRI-->退出最大化：恢复原来的窗口，并自动保证主角仍在窗口内</span></li>
+            <li data-page-node-id="s6KtNESrI1XpxJ2eYMsHw5" style="--i:7"><span data-page-node-id="CqH8qq9XJlIJZ7QcEtPwHP" class="keys"><kbd data-page-node-id="oFfCNgwDAMggcxRLg9jomh"><!--pnid:qWcb4SVhzQoD6rxaDLkFpy-->Enter</kbd><!--pnid:rzkUg5axF9D4qgLLTdoYXb--> / <kbd data-page-node-id="uoS8QAs6TJ4RP5VFMvNb1f"><!--pnid:oirQJEiQZZ0kxYoqpAc5Wi-->空格</kbd></span><span data-page-node-id="KytJOxqRWwYVIezO1TFaQd"><!--pnid:uLtUDpd09UvCrZ6r1WP1sq-->确认弹层里的按钮</span></li>
+            <li data-page-node-id="QMNCkjhkKejBg3RNzMHW0p" style="--i:8"><span data-page-node-id="0TCTPV2aatXdiLhlojdjrZ" class="keys"><!--pnid:lT2n8mWqhnM9pupANqEfcA-->点击左上角 <kbd data-page-node-id="ATNCUMlzTMtCbMLVh3bE5W"><!--pnid:pKGHzRTiGRMUeEuAvsPYQT-->← 章节</kbd></span><span data-page-node-id="JQP6B2pSIFwAmpJDGw5UZS"><!--pnid:gogJph6WPEWczDRGwvb3c2-->关卡中随时返回第一章节选关页</span></li>
+            <li data-page-node-id="YwMNgYyETPgwRnZgKcDx89" style="--i:9"><span data-page-node-id="2LYV1XPaii7IxT4pIclTma" class="keys"><kbd data-page-node-id="SR67FavJD57k2sIkbePWPJ"><!--pnid:L6rjSpuTUwpanNio0Qyitc-->Esc</kbd></span><span data-page-node-id="Ej0aPRTvMGMhmlppC58cO0"><!--pnid:hLHENscTafUEQylsQP8bzl-->章节页返回主页；规则页关闭规则</span></li>
           </ul>
         </div>
-        <div class="rules-section">
-          <h3>游戏玩法</h3>
-          <ul class="rules-list rules-text">
-            <li style="--i:0">协议窗口就是安全区，也是唯一的取景口：窗口之外完全不可见。</li>
-            <li style="--i:1">主角完全在窗口内时安全；在窗口内碰到红区会快速掉血（窗口顶部的黑色标题栏算窗口外）。</li>
-            <li style="--i:2">主角走到窗口外会缓慢流失生命，但红区和绿区在窗口外不会流失。</li>
-            <li style="--i:3">绿区窗口内外都绝对安全；红区在窗口外也安全。</li>
-            <li style="--i:4">紫区在窗口内外都会造成伤害，而且扣血速度比窗口内的红区还要快；绿区仍然优先于紫区，站在绿区里不会掉血。</li>
-            <li style="--i:5">终点门也一样：必须完全在窗口内碰到它才算通关。</li>
-            <li style="--i:6">拖住标题栏移动窗口；推到屏幕边缘继续推，镜头会跟着滚动，松手后窗口自动回弹，把前方地图多露出来。</li>
-            <li style="--i:7">窗口越大罩得越多，也越容易罩住红区；窗口越小越灵活，但主角容易跑到窗口外。</li>
-            <li style="--i:8">走到窗口外后主角不可见，右上角出现缩略图定位；踩在窗口外的绿区时，缩略图会额外显示平台。</li>
-            <li style="--i:9">每关开始前需要把浏览器窗口最大化，游戏会自动开始；按 R 可随时重开本关。</li>
-            <li style="--i:10">第一章节共 8 关，可自由选关；通关第八关后回到章节页。第二章节目前 3 关（第九关高塔、第十关赤潮浮岛、第十一关径向迷宫），通关第十一关后回到章节页。</li>
-            <li style="--i:11">每关左上角有计时器。第一章节按剩余血量（70%）和用时（30%）综合评分（满分 100）：第 5~8 关必经路线掉血较多，剩余血量达到 70 即拿满 70 分血量分（低于 70 时按 剩余血量 ÷ 70 × 70 递减）；其余关卡剩余血量达到 90 即拿满 70 分（低于 90 时按 剩余血量 ÷ 90 × 70 递减）；时间分在标准时间内拿满 30，超时后按 1.5 倍标准时间的区间线性递减到 0。第二章节改用 c2rt 评分：c2rt =（当前血量 − 标准血量）× 2.7 +（标准时间 − 用时）× 1.2，越高越好；标准血量与标准时间由各关 js 的 c2rtStandard 提供，结算显示 c2rt（保留两位小数），历史最佳记录最大值。</li>
-            <li style="--i:12">每关只记录历史最高分；第一章节 8 关最高分全部达到 90 分（含）及以上，即可解锁第二章节。</li>
-            <li style="--i:13">第九关 · 层叠高塔：八层阶梯左右折返向上攀升，每层中台与层台都立着红柱，满跳会撞红、要收力或跳过。塔底左侧那根贯穿上下的巨型竖墙是紫区——窗口内外都会掉血，而且比窗口内的红区还快，不能从塔底横穿。从塔底起点出发爬到塔顶，再向左走过断桥从最左端跳进竖井，落回塔底绿区；把协议窗口向下拖，罩住自己与终点即可通关。</li>
-            <li style="--i:14">第十关 · 赤潮浮岛：画面下半部整片都是赤潮巨型红区，只露出几根红潮峰。沿着石阶下到海面后，要在一连串浸在红区里的小礁石上跳到最右端的灯塔平台。踩在红区礁石上时千万别让窗口罩住自己；绿色浮岛是安全岛，站上去可以放心把窗口拖过来看路，离开前记得把窗口挪开。</li>
+        <div data-page-node-id="iUq4Bm2SNLjluDlQM7Go4h" class="rules-section">
+          <h3 data-page-node-id="AiNe5Uj88B4d7uGUAKxc4G"><!--pnid:LZ8ndh3k2AgnC5n2nQgjHu-->游戏玩法</h3>
+          <ul data-page-node-id="f3BbUskL1tMJIj1yTuJ2gA" class="rules-list rules-text">
+            <li data-page-node-id="qPbzbVkCjsdi9ieDLzvLZQ" style="--i:0"><!--pnid:n1UYfNPUAWoQyv7HlF8WQy-->协议窗口就是安全区，也是唯一的取景口：窗口之外完全不可见。</li>
+            <li data-page-node-id="Ile4H46gO8Dt1D6KP64eMM" style="--i:1"><!--pnid:Pnu8SrBvDmQ1ArDphlNHDk-->主角完全在窗口内时安全；在窗口内碰到红区会快速掉血（窗口顶部的黑色标题栏算窗口外）。</li>
+            <li data-page-node-id="rxwZwPBC4gKvrOqM3VpOxi" style="--i:2"><!--pnid:oO2W2G20Ux8dz2lSxzjcgB-->主角走到窗口外会缓慢流失生命，但红区和绿区在窗口外不会流失。</li>
+            <li data-page-node-id="6OxPaX7WV56dNikQQhhJux" style="--i:3"><!--pnid:iRXuQIuaVAuAv0GxxICMbR-->绿区窗口内外都绝对安全；红区在窗口外也安全。</li>
+            <li data-page-node-id="6w64stGbJRBNhTryZlFxwp" style="--i:4"><!--pnid:xpvFT2nqqvhI52mqdBzZHv-->紫区在窗口内外都会造成伤害，而且扣血速度比窗口内的红区还要快；绿区仍然优先于紫区，站在绿区里不会掉血。</li>
+            <li data-page-node-id="S5ukhS8dRYkzFPmJGylDQ8" style="--i:5"><!--pnid:0jhyd1yC0EiBEdyGjs8Sa6-->终点门也一样：必须完全在窗口内碰到它才算通关。</li>
+            <li data-page-node-id="0JsIM8qdiunXts2TBL1P7z" style="--i:6"><!--pnid:4kUsaFkB1dkKQVu7FkWvzs-->拖住标题栏移动窗口；推到屏幕边缘继续推，镜头会跟着滚动，松手后窗口自动回弹，把前方地图多露出来。</li>
+            <li data-page-node-id="YlsQiON8eETfrSFgc56LU8" style="--i:7"><!--pnid:FUXcOAp7bVrswGdr2oRdSh-->窗口越大罩得越多，也越容易罩住红区；窗口越小越灵活，但主角容易跑到窗口外。</li>
+            <li data-page-node-id="ZF1FasIeTVJJA3r4RKNQLs" style="--i:8"><!--pnid:iMWpkMrqSvuInLXH5jGFAF-->走到窗口外后主角不可见，右上角出现缩略图定位；踩在窗口外的绿区时，缩略图会额外显示平台。</li>
+            <li data-page-node-id="gLYqDwZXBHjBZa3y7vxANM" style="--i:9"><!--pnid:yM4QlMpm0jLhFpunKncm87-->每关开始前需要把浏览器窗口最大化，游戏会自动开始；按 R 可随时重开本关。</li>
+            <li data-page-node-id="hBxkQIPnha185F1ZHefhHJ" style="--i:10"><!--pnid:fBnovvdtyl32ftlGecni6W-->第一章节共 8 关，可自由选关；通关第八关后回到章节页。第二章节目前 3 关（第九关高塔、第十关赤潮浮岛、第十一关径向迷宫），通关第十一关后回到章节页。</li>
+            <li data-page-node-id="SLcmfSmpsNDyS3SiTx7Thb" style="--i:11"><!--pnid:L19v27JFZR2qDaqlIV6uJi-->每关左上角有计时器。第一章节按剩余血量（70%）和用时（30%）综合评分（满分 100）：第 5~8 关必经路线掉血较多，剩余血量达到 70 即拿满 70 分血量分（低于 70 时按 剩余血量 ÷ 70 × 70 递减）；其余关卡剩余血量达到 90 即拿满 70 分（低于 90 时按 剩余血量 ÷ 90 × 70 递减）；时间分在标准时间内拿满 30，超时后按 1.5 倍标准时间的区间线性递减到 0。第二章节改用 c2rt 评分：c2rt =（当前血量 − 标准血量）× 2.7 +（标准时间 − 用时）× 1.2，越高越好；标准血量与标准时间由各关 js 的 c2rtStandard 提供，结算显示 c2rt（保留两位小数），历史最佳记录最大值。</li>
+            <li data-page-node-id="IFhQXPJBgqgsYPjsoaMvoP" style="--i:12"><!--pnid:dWyW6WiYkGwWgpBz2pcIwc-->每关只记录历史最高分；第一章节 8 关最高分全部达到 90 分（含）及以上，即可解锁第二章节。</li>
+            <li data-page-node-id="wDqIEecbCni49mzKR4hMe3" style="--i:13"><!--pnid:Wqet58qDiEmlWl6JRwurtT-->第九关 · 层叠高塔：八层阶梯左右折返向上攀升，每层中台与层台都立着红柱，满跳会撞红、要收力或跳过。塔底左侧那根贯穿上下的巨型竖墙是紫区——窗口内外都会掉血，而且比窗口内的红区还快，不能从塔底横穿。从塔底起点出发爬到塔顶，再向左走过断桥从最左端跳进竖井，落回塔底绿区；把协议窗口向下拖，罩住自己与终点即可通关。</li>
+            <li data-page-node-id="WieZrNG3RqyIcRViSv1D5s" style="--i:14"><!--pnid:pyVaGSbn5WwZTxBOcWBmsf-->第十关 · 赤潮浮岛：画面下半部整片都是赤潮巨型红区，只露出几根红潮峰。沿着石阶下到海面后，要在一连串浸在红区里的小礁石上跳到最右端的灯塔平台。踩在红区礁石上时千万别让窗口罩住自己；绿色浮岛是安全岛，站上去可以放心把窗口拖过来看路，离开前记得把窗口挪开。</li>
           </ul>
         </div>
       </div>
@@ -1463,42 +1496,42 @@
   </section>
 </div>
 
-<section class="chapter" id="chapter" aria-hidden="true" aria-label="章节选关">
-  <div class="chapter-inner">
-    <header class="chapter-head">
-      <div class="chapter-top">
-        <button type="button" class="chapter-home-btn" id="chapterHome">← 主页</button>
-        <span class="chapter-kicker" id="chapterKicker">CHAPTER 01 · WINDOW PROTOCOL</span>
+<section data-page-node-id="QQl8TsYYatbFA92ScSAGpp" aria-hidden="true" aria-label="章节选关" class="chapter" id="chapter">
+  <div data-page-node-id="VUZGwpXruwvKpdohLzO4gX" class="chapter-inner">
+    <header data-page-node-id="npLIwIs67LQJVEOI50uOLf" class="chapter-head">
+      <div data-page-node-id="xnIBfyGZA4W8vFlkUVvcAt" class="chapter-top">
+        <button data-page-node-id="qWiwaCxt5be0t5mv93sHym" class="chapter-home-btn" id="chapterHome" type="button"><!--pnid:rmZQKLl1PQbk3fV8e5Nkyq-->← 主页</button>
+        <span data-page-node-id="G9GX8RWcCcC9DiL9CfzcA1" class="chapter-kicker" id="chapterKicker"><!--pnid:fIjRMVKAukodpDruunQwPv-->CHAPTER 01 · WINDOW PROTOCOL</span>
       </div>
-      <h2 class="chapter-title" id="chapterTitle">第一章节</h2>
-      <div class="chapter-sub" id="chapterSub">FIRST CHAPTER · 8 LEVELS</div>
-      <p class="chapter-lead" id="chapterLead">从窗口之内出发，穿过红区、绿区与漂移走廊。选一关开始——协议窗口既是你的安全区，也是你看世界的唯一取景口。</p>
-      <div class="chapter-progress">
-        <span id="chapterProgress">已通关 0 / 8</span>
-        <span class="chapter-badge" id="chapterBadge">第一章 通关</span>
-        <button type="button" class="chapter-unlock" id="chapterUnlockBadge">第二章 已解锁 →</button>
+      <h2 data-page-node-id="TsvzTVkjcLQgJqG8aFLaYl" class="chapter-title" id="chapterTitle"><!--pnid:SQKvvVCi25uZZtoWSwua1W-->第一章节</h2>
+      <div data-page-node-id="JNRQKaRa67jElPyZEkWcs9" class="chapter-sub" id="chapterSub"><!--pnid:MHimjSfgQkiS9Qp4lZTCbd-->FIRST CHAPTER · 8 LEVELS</div>
+      <p data-page-node-id="ObCmHmGKEIpj0bp5pOFkej" class="chapter-lead" id="chapterLead"><!--pnid:xDfPpv7umZeNdQ1VzkfaR0-->从窗口之内出发，穿过红区、绿区与漂移走廊。选一关开始——协议窗口既是你的安全区，也是你看世界的唯一取景口。</p>
+      <div data-page-node-id="JE3ae1yT2NhDWUHcZ2AgkM" class="chapter-progress">
+        <span data-page-node-id="Ihg6UM4FbihVSTFUyJOEF4" id="chapterProgress"><!--pnid:prumaTUYswgFVbRgza0Cys-->已通关 0 / 8</span>
+        <span data-page-node-id="ICmq32RXFWY4WqDOisYqhg" class="chapter-badge" id="chapterBadge"><!--pnid:KLWIacsFL1fAw989a2pHpE-->第一章 通关</span>
+        <button data-page-node-id="aWO6w63ooT07M523zwpJP7" class="chapter-unlock" id="chapterUnlockBadge" type="button"><!--pnid:ECBTyiLnHgwPpBzur1eMgO-->第二章 已解锁 →</button>
       </div>
     </header>
-    <nav class="chapter-tabs" id="chapterTabs" role="tablist" aria-label="章节切换">
-      <button type="button" class="chapter-tab is-active" id="tabChapter1" role="tab" aria-selected="true">第一章 · 8 关</button>
-      <button type="button" class="chapter-tab is-locked" id="tabChapter2" role="tab" aria-selected="false">第二章 · 未解锁</button>
+    <nav data-page-node-id="O96CNna2rmSfEzwfOwiUaF" aria-label="章节切换" class="chapter-tabs" id="chapterTabs" role="tablist">
+      <button data-page-node-id="xdv3yrZHMHH7EMeSu7tgaW" aria-selected="true" class="chapter-tab is-active" id="tabChapter1" role="tab" type="button"><!--pnid:Zf4X5Vz6Ov2BBuGVWgsYrV-->第一章 · 8 关</button>
+      <button data-page-node-id="pnB8mlcP9vXBwonkXDBKvX" aria-selected="false" class="chapter-tab is-locked" id="tabChapter2" role="tab" type="button"><!--pnid:2FgURIv5NPojoQW8Tpd0lM-->第二章 · 未解锁</button>
     </nav>
-    <div class="level-grid" id="levelGrid" role="group" aria-label="关卡列表"></div>
-    <div class="chapter-next" id="chapterNext" aria-hidden="true">CHAPTER 02 · 90 分达标后解锁</div>
-    <div class="chapter-lock" id="chapterLock" hidden>
-      <div class="lock-kicker">LOCKED · CHAPTER 02</div>
-      <h3 class="lock-title">第二章节尚未解锁</h3>
-      <p class="lock-desc">第一章节每一关的最高分都达到 <strong>90 分</strong>（满分 100）即可解锁第二章节。<br>评分由通关时的剩余血量（占 70%，剩余 90 即拿满）和用时（占 30%）共同决定——越快、越少受伤，分数越高。</p>
-      <div class="lock-scores" id="lockScores"></div>
-      <button type="button" class="lock-back" id="lockBack">回到第一章冲刺 90 分</button>
+    <div data-page-node-id="m0ehn3iVABssCwAhbgShom" aria-label="关卡列表" class="level-grid" id="levelGrid" role="group"></div>
+    <div data-page-node-id="z7sHtRfcVKutkgjfGppArT" aria-hidden="true" class="chapter-next" id="chapterNext"><!--pnid:GWgsFbkpUipBrjEMn383sb-->CHAPTER 02 · 90 分达标后解锁</div>
+    <div data-page-node-id="VOaXMDZJ0wQkYtKSYpykhU" class="chapter-lock" hidden id="chapterLock">
+      <div data-page-node-id="Q0m065uCRPxvNn5YBVa8Hp" class="lock-kicker"><!--pnid:hkkueA8vrPyrfiR5TS1cAY-->LOCKED · CHAPTER 02</div>
+      <h3 data-page-node-id="LxjBKZEoekUnD9OGHxRbit" class="lock-title"><!--pnid:NVvtlkgg51uhrRkSNSAYfD-->第二章节尚未解锁</h3>
+      <p data-page-node-id="OgwEK2u8nKq8Um2bOLtDOd" class="lock-desc"><!--pnid:7066I4RBqDTvUtSUnnp8CB-->第一章节每一关的最高分都达到 <strong data-page-node-id="vVsIzuHmJAWi7hhyAW2C5e"><!--pnid:hwUANbUrlCU8Z2VzlI85OL-->90 分</strong><!--pnid:28bfKBeTdKXMLnQqerwIsi-->（满分 100）即可解锁第二章节。<br data-page-node-id="7Yk7GZuETSuZVu2Y78nyqF"><!--pnid:B97OQIEy5Ge6Wg5up19JrA-->评分由通关时的剩余血量（占 70%，剩余 90 即拿满）和用时（占 30%）共同决定——越快、越少受伤，分数越高。</p>
+      <div data-page-node-id="o7Lgc2LceN72d5cfvF8rrK" class="lock-scores" id="lockScores"></div>
+      <button data-page-node-id="qB92H628E4D3Oer6KM90sT" class="lock-back" id="lockBack" type="button"><!--pnid:ynaY1elAZ2bTA9M611VsSr-->回到第一章冲刺 90 分</button>
     </div>
   </div>
 </section>
 
-<script src="./assets/levels/level9-purple.js"></script>
-<script src="./assets/levels/level10.js"></script>
-<script src="./assets/levels/level11.js"></script>
-<script>
+<script data-page-node-id="aCbzwykx2Ab5Db6Ti2F8Ie" src="./assets/levels/level9-purple.js"></script>
+<script data-page-node-id="brfau9CBbpDZnUPXHL6Wni" src="./assets/levels/level10.js"></script>
+<script data-page-node-id="DEzBOEwd1ai3i0MUxOmAYe" src="./assets/levels/level11.js"></script>
+<script data-page-node-id="6fUrTdEK3lybFoBmGg6GM5" data-pnid-children="FbWyxuqLcyCCTZuMnLTzdx">
 (() => {
   'use strict';
 
@@ -2647,6 +2680,7 @@
     const ty = spanY <= b * 2 ? clamp(winFrame.y, 0, spanY) : clamp(winFrame.y, b, spanY - b);
     if (Math.abs(tx - winFrame.x) < 0.5 && Math.abs(ty - winFrame.y) < 0.5) { frameSnap = null; return; }
     frameSnap = { fromX: winFrame.x, fromY: winFrame.y, toX: tx, toY: ty, t: 0 };
+    Sound.play('snap', 0.62);
   }
 
   function updateFrameSnap(dt) {
@@ -2751,6 +2785,7 @@
   }
 
   function startFrameTween(to) {
+    Sound.play('tween', 0.5);
     frameTween = {
       from: { x: winFrame.x, y: winFrame.y, w: winFrame.w, h: winFrame.h },
       to: { x: to.x, y: to.y, w: to.w, h: to.h },
@@ -2792,6 +2827,7 @@
                     fw: winFrame.w, fh: winFrame.h };
     }
     frameHover = hit;
+    Sound.play('grab', 0.6);
     setCursorFor(hit, true);
     try { cv.setPointerCapture(e.pointerId); } catch (_) {}
   }
@@ -2967,6 +3003,7 @@
 
   function die(reason) {
     if (state !== 'playing') return;
+    Sound.play('die', 0.95);
     hp = 0;
     deathReason = reason;
     state = 'dead';
@@ -3366,6 +3403,7 @@
     const isChapterEnd = idx === ch.to;
 
     state = 'clear';
+    Sound.play('clear', 0.92);
     syncHud();   // 刷新 BEST
     showClearOverlay(res, isChapterEnd, ch, justUnlocked);
   }
@@ -3583,6 +3621,7 @@
 
     jumpBuffer = Math.max(0, jumpBuffer - dt);
     if (jumpBuffer > 0 && coyote > 0) {
+      Sound.play('jump', 0.8);
       player.vy = -JUMP_V;
       jumpBuffer = 0;
       coyote = 0;
@@ -3607,11 +3646,14 @@
     }
 
     if (landed) {
+      const wasAirborne = !player.onGround;
+      const impactSpeed = player.vy;
       player.y = landed.y - PH;
       player.vy = 0;
       player.onGround = true;
       player.platform = landed;
       coyote = COYOTE_TIME;
+      if (wasAirborne) Sound.play('land', clamp(impactSpeed / 900, 0.32, 1.0));
     } else {
       player.onGround = false;
       player.platform = null;
@@ -3649,7 +3691,7 @@
 
     // 告示牌：碰到即显示文字
     const sign = playerTouchSign();
-    if (sign !== activeSign) { activeSign = sign; syncSignText(sign); }
+    if (sign !== activeSign) { activeSign = sign; syncSignText(sign); if (sign) Sound.play('sign', 0.7); }
 
     // 绿区绝对安全：优先于紫区、红区与虚空，窗口内外都不掉血
     if (green) {
@@ -4385,6 +4427,7 @@
     }
 
     const z = (level && player) ? evaluateZone() : { inside: true, green: false, purple: false };
+    Sound.update(dt, z);
     draw(now / 1000, z);
   }
 
@@ -4394,6 +4437,11 @@
   function onKeyDown(e) {
     const code = e.code;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (code === 'KeyM' && !e.repeat) {
+      e.preventDefault();
+      Sound.toggleMute();
+      return;
+    }
 
     // 主页：只处理 Esc 关闭规则页，其余交给按钮本身
     if (state === 'menu') {
@@ -4571,6 +4619,373 @@
     // 主页“开始游戏”先进入第一章节选关页
     showChapter();
   }
+
+
+  /* ============================================================
+     配乐与音效系统（AI 原创合成音源 · ./assets/audio/）
+     - Web Audio API 解码播放，低延迟、多音效并发、BGM 平滑交叉淡入淡出
+     - 浏览器首次点击/按键后自动解锁声音；M 键或右下角按钮静音并记忆
+     - 切到后台标签页自动静音，回到前台恢复
+     ============================================================ */
+  const Sound = (() => {
+    const BASE = './assets/audio/';
+    const BGM_META = {
+      menu:  { file: 'bgm_menu.mp3',  loopEnd: 20.0,     vol: 0.34 },
+      level: { file: 'bgm_level.mp3', loopEnd: 16.0,     vol: 0.30 },
+      dark:  { file: 'bgm_dark.mp3',  loopEnd: 19.2,     vol: 0.32 }
+    };
+    const SFX_META = {
+      jump:        { file: 'sfx_jump.mp3',        gap: 0.04 },
+      land:        { file: 'sfx_land.mp3',        gap: 0.06 },
+      hurt_red:    { file: 'sfx_hurt_red.mp3',    gap: 0.18 },
+      hurt_purple: { file: 'sfx_hurt_purple.mp3', gap: 0.18 },
+      green:       { file: 'sfx_green.mp3',       gap: 0.35 },
+      snap:        { file: 'sfx_snap.mp3',        gap: 0.05 },
+      grab:        { file: 'sfx_grab.mp3',        gap: 0.06 },
+      tween:       { file: 'sfx_tween.mp3',       gap: 0.08 },
+      die:         { file: 'sfx_die.mp3',         gap: 0.3  },
+      clear:       { file: 'sfx_clear.mp3',       gap: 0.3  },
+      ui:          { file: 'sfx_click.mp3',       gap: 0.03 },
+      sign:        { file: 'sfx_sign.mp3',        gap: 0.3  }
+    };
+    const VOID_FILE = 'sfx_void_loop.mp3';
+    const MUTE_KEY = 'hvqube_sound_muted_v1';
+
+    let ctx = null;
+    let masterGain = null;
+    let bgmBus = null;
+    let bgmFilter = null;
+    let sfxBus = null;
+    let voidSource = null;
+    let voidGain = null;
+
+    let unlocked = false;
+    let loadingStarted = false;
+    let pageHidden = false;
+    let muted = false;
+    try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch (_) {}
+
+    const rawFetch = {};     // name -> Promise<ArrayBuffer|null>
+    const sfxBuf = {};
+    const bgmBuf = {};
+    let voidBuf = null;
+    let decodeQueue = null;
+
+    let currentBgmKey = null;
+    let currentBgmNode = null;   // { key, source, gain }
+    const retiringBgms = [];
+    let lastState = '';
+    let lastLevelIndex = -1;
+    let hurtTimer = 0;
+    let prevGreen = false;
+    let zoneInitialized = false;
+    const lastPlayedAt = {};
+
+    const btn = document.getElementById('soundToggle');
+    const btnLabel = document.getElementById('soundToggleLabel');
+
+    function syncButton() {
+      if (!btn) return;
+      btn.classList.toggle('is-muted', muted);
+      btn.setAttribute('aria-pressed', muted ? 'false' : 'true');
+      if (btnLabel) btnLabel.textContent = muted ? '声音：关' : '声音：开';
+    }
+
+    function prefetch() {
+      if (loadingStarted) return;
+      loadingStarted = true;
+      const jobs = [];
+      for (const k of Object.keys(BGM_META)) jobs.push(['bgm:' + k, BGM_META[k].file]);
+      for (const k of Object.keys(SFX_META)) jobs.push(['sfx:' + k, SFX_META[k].file]);
+      jobs.push(['void', VOID_FILE]);
+      for (const [key, file] of jobs) {
+        rawFetch[key] = fetch(BASE + file, { cache: 'force-cache' })
+          .then((res) => {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.arrayBuffer();
+          })
+          .catch((err) => {
+            try { console.warn('[HVqube Audio] 音频加载跳过：' + file, err); } catch (_) {}
+            return null;
+          });
+      }
+    }
+
+    function decodeAll() {
+      if (decodeQueue) return decodeQueue;
+      decodeQueue = (async () => {
+        const tasks = [];
+        for (const k of Object.keys(BGM_META)) {
+          tasks.push(rawFetch['bgm:' + k].then((ab) => ab ? ctx.decodeAudioData(ab.slice(0)) : null)
+            .then((buf) => { if (buf) bgmBuf[k] = buf; }).catch(() => {}));
+        }
+        for (const k of Object.keys(SFX_META)) {
+          tasks.push(rawFetch['sfx:' + k].then((ab) => ab ? ctx.decodeAudioData(ab.slice(0)) : null)
+            .then((buf) => { if (buf) sfxBuf[k] = buf; }).catch(() => {}));
+        }
+        tasks.push(rawFetch['void'].then((ab) => ab ? ctx.decodeAudioData(ab.slice(0)) : null)
+          .then((buf) => { if (buf) { voidBuf = buf; startVoidLoop(); } }).catch(() => {}));
+        await Promise.all(tasks);
+      })();
+      return decodeQueue;
+    }
+
+    function startVoidLoop() {
+      if (voidSource || !ctx || !voidBuf) return;
+      voidSource = ctx.createBufferSource();
+      voidSource.buffer = voidBuf;
+      voidSource.loop = true;
+      voidGain = ctx.createGain();
+      voidGain.gain.value = 0;
+      voidSource.connect(voidGain);
+      voidGain.connect(sfxBus);
+      voidSource.start();
+    }
+
+    function applyMasterGain(fast) {
+      if (!ctx || !masterGain) return;
+      const target = (muted || pageHidden) ? 0 : 0.92;
+      masterGain.gain.setTargetAtTime(target, ctx.currentTime, fast ? 0.02 : 0.08);
+    }
+
+    function toggleMute(forceValue) {
+      muted = typeof forceValue === 'boolean' ? forceValue : !muted;
+      try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (_) {}
+      if (!muted) unlock();
+      applyMasterGain(true);
+      syncButton();
+    }
+
+    function unlock() {
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        try {
+          ctx = new AC();
+          masterGain = ctx.createGain();
+          masterGain.gain.value = muted ? 0 : 0.92;
+          masterGain.connect(ctx.destination);
+
+          bgmBus = ctx.createGain();
+          bgmBus.gain.value = 1;
+          bgmFilter = ctx.createBiquadFilter();
+          bgmFilter.type = 'lowpass';
+          bgmFilter.frequency.value = 19000;
+          bgmFilter.Q.value = 0.6;
+          bgmBus.connect(bgmFilter);
+          bgmFilter.connect(masterGain);
+
+          sfxBus = ctx.createGain();
+          sfxBus.gain.value = 1;
+          sfxBus.connect(masterGain);
+        } catch (_) {
+          ctx = null;
+          return;
+        }
+      }
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      if (!unlocked) {
+        unlocked = true;
+        decodeAll().then(() => {
+          if (!currentBgmKey && !muted) switchBgm(desiredBgmKey());
+        });
+      }
+      prefetch();
+    }
+
+    function desiredBgmKey() {
+      if (state === 'menu' || state === 'chapter' || state === 'waiting') return 'menu';
+      if (levelIndex >= CHAPTER1_COUNT) return 'dark';
+      return 'level';
+    }
+
+    function stopSourceNode(entry, fadeSec) {
+      if (!entry || !ctx) return;
+      const now = ctx.currentTime;
+      try {
+        entry.gain.gain.cancelScheduledValues(now);
+        entry.gain.gain.setValueAtTime(Math.max(0.0001, entry.gain.gain.value), now);
+        entry.gain.gain.exponentialRampToValueAtTime(0.0001, now + fadeSec);
+        entry.source.stop(now + fadeSec + 0.08);
+      } catch (_) {}
+    }
+
+    function switchBgm(key) {
+      if (!ctx || !unlocked) return;
+      if (currentBgmKey === key) return;
+      currentBgmKey = key;
+      if (currentBgmNode) {
+        stopSourceNode(currentBgmNode, 1.0);
+        currentBgmNode = null;
+      }
+      if (!key || !bgmBuf[key]) return;
+      const meta = BGM_META[key];
+      const src = ctx.createBufferSource();
+      src.buffer = bgmBuf[key];
+      src.loop = true;
+      src.loopStart = 0;
+      src.loopEnd = meta.loopEnd;
+      const g = ctx.createGain();
+      g.gain.value = 0.0001;
+      src.connect(g);
+      g.connect(bgmBus);
+      const now = ctx.currentTime;
+      src.start(now, 0);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.01, meta.vol), now + 1.1);
+      currentBgmNode = { key, source: src, gain: g, targetVol: meta.vol };
+      // trim previous bgm tail from memory references on source ended
+      const oldEntry = currentBgmNode;
+      src.onended = () => {
+        try { oldEntry.gain.disconnect(); } catch (_) {}
+      };
+    }
+
+    function play(name, volScale) {
+      if (!ctx || !unlocked || muted || pageHidden) return;
+      const buf = sfxBuf[name];
+      if (!buf) return;
+      const now = ctx.currentTime;
+      const meta = SFX_META[name];
+      const gap = meta ? meta.gap : 0.05;
+      if (lastPlayedAt[name] != null && now - lastPlayedAt[name] < gap) return;
+      lastPlayedAt[name] = now;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      // subtle organic pitch variation on frequent sounds
+      if (name === 'jump' || name === 'land' || name === 'snap' || name === 'grab') {
+        src.playbackRate.value = 0.97 + Math.random() * 0.06;
+      }
+      const g = ctx.createGain();
+      const v = Math.max(0.0001, (volScale == null ? 1 : volScale));
+      g.gain.value = v;
+      src.connect(g);
+      g.connect(sfxBus);
+      src.onended = () => { try { g.disconnect(); } catch (_) {} };
+      src.start(now);
+    }
+
+    function update(dt, z) {
+      if (!ctx || !unlocked) return;
+      const bgmKey = desiredBgmKey();
+      if (bgmKey !== currentBgmKey) {
+        if (bgmBuf[bgmKey]) switchBgm(bgmKey);
+        else {
+          // audio still decoding; switch when ready if still desired
+          currentBgmKey = null;
+        }
+      }
+      if (!currentBgmNode && bgmKey && bgmBuf[bgmKey] && bgmKey !== currentBgmKey) {
+        switchBgm(bgmKey);
+      }
+
+      // state / level transition cleanup & lowpass muffle on death
+      if (state !== lastState || levelIndex !== lastLevelIndex) {
+        lastState = state;
+        lastLevelIndex = levelIndex;
+        hurtTimer = 0;
+        if (bgmFilter) {
+          const cutoff = (state === 'dead') ? 420 : (state === 'clear' ? 5200 : 19000);
+          bgmFilter.frequency.setTargetAtTime(cutoff, ctx.currentTime, 0.12);
+        }
+      }
+      if (currentBgmNode && ctx) {
+        const meta = BGM_META[currentBgmNode.key];
+        const duck = state === 'dead' ? 0.36 : (state === 'clear' ? 0.62 : 1.0);
+        const target = Math.max(0.01, meta.vol * duck);
+        if (Math.abs((currentBgmNode.targetVol || 0) - target) > 0.004) {
+          currentBgmNode.targetVol = target;
+          currentBgmNode.gain.gain.setTargetAtTime(target, ctx.currentTime, 0.35);
+        }
+      }
+
+      if (!z) return;
+      const playingNow = (state === 'playing');
+
+      // void continuous drone outside window
+      if (voidGain) {
+        const voidActive = playingNow && !z.inside && !z.touching && !z.green && !z.purple;
+        voidGain.gain.setTargetAtTime(voidActive ? 0.30 : 0.0, ctx.currentTime, 0.09);
+      }
+
+      // green shelter chime only on entering green
+      if (playingNow) {
+        if (!zoneInitialized) {
+          prevGreen = !!z.green;
+          zoneInitialized = true;
+        } else {
+          if (z.green && !prevGreen) play('green', 0.62);
+          prevGreen = !!z.green;
+        }
+
+        // red / purple damage sound ticks with cooldown
+        hurtTimer -= dt;
+        if (z.purple) {
+          if (hurtTimer <= 0) {
+            play('hurt_purple', 0.62);
+            hurtTimer = 0.28;
+          }
+        } else if (z.inside && z.touching) {
+          if (hurtTimer <= 0) {
+            play('hurt_red', 0.48);
+            hurtTimer = 0.3;
+          }
+        } else {
+          hurtTimer = 0;
+        }
+      } else {
+        zoneInitialized = false;
+        prevGreen = false;
+      }
+    }
+
+    // wire button & global gestures
+    prefetch();
+    syncButton();
+    if (btn) {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleMute();
+      });
+    }
+    const onFirstGesture = () => {
+      unlock();
+      if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+    };
+    window.addEventListener('pointerdown', onFirstGesture, true);
+    window.addEventListener('keydown', onFirstGesture, true);
+    document.addEventListener('visibilitychange', () => {
+      pageHidden = document.hidden;
+      applyMasterGain(true);
+    });
+    // UI buttons subtle click (excluding sound toggle which handles itself)
+    document.addEventListener('click', (e) => {
+      const target = e.target;
+      const b = target && target.closest ? target.closest('button') : null;
+      if (b && b.id !== 'soundToggle') play('ui', 0.55);
+    }, false);
+
+    // lightweight debug/inspection handle
+    window.__HVQUBE_AUDIO__ = {
+      get debug() {
+        return {
+          unlocked,
+          ctxState: ctx ? ctx.state : 'none',
+          muted,
+          bgmKey: currentBgmKey,
+          bgmLoaded: Object.keys(bgmBuf),
+          sfxLoaded: Object.keys(sfxBuf).concat(voidBuf ? ['void_loop'] : []),
+          bgmFilterHz: bgmFilter ? Math.round(bgmFilter.frequency.value) : null
+        };
+      },
+      unlock,
+      play,
+      toggleMute
+    };
+
+    return { play, update, unlock, toggleMute };
+  })();
 
   function init() {
     // 第九、十、十一关名称以外部数据为准（./assets/levels/level9.js、level10.js、level11.js）
