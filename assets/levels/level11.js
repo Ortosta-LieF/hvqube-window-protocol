@@ -30,7 +30,7 @@ window.HVQUBE_LEVEL_11 = {
     },
     {
       "x": 530,
-      "y": 3470,
+      "y": 3460,
       "w": 170,
       "h": 25,
       "kind": "ledge"

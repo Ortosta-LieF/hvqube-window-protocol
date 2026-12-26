@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HVqube 云连接桥</title>
+  <style>
+    html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; font-family: sans-serif; }
+  </style>
+</head>
+<body>
+  <script>
+    (function () {
+      'use strict';
+      var sdkReady = false;
+      var sdkWaiters = [];
+      function whenSdk(cb) {
+        if (sdkReady && typeof WorkBuddyCloud !== 'undefined') { cb(); return; }
+        sdkWaiters.push(cb);
+      }
+      function loadSdk(src, fallbackSrc) {
+        var s = document.createElement('script');
+        s.src = src;
+        s.onload = function () {
+          if (typeof WorkBuddyCloud !== 'undefined') {
+            sdkReady = true;
+            var list = sdkWaiters.slice(); sdkWaiters.length = 0;
+            list.forEach(function (cb) { cb(); });
+          } else if (fallbackSrc) {
+            loadSdk(fallbackSrc, null);
+          }
+        };
+        s.onerror = function () {
+          if (fallbackSrc) loadSdk(fallbackSrc, null);
+        };
+        document.head.appendChild(s);
+      }
+      var q = window.location.search || '';
+      loadSdk('./assets/vendor/workbuddy-cloud-sdk.global.js' + q, './assets/vendor/workbuddy-cloud-sdk.global.js');
+
+      var CLOUD_CFG = {
+        endpoint: 'https://hvqube-c2rt.app.workbuddy.host',
+        oauthRelayBaseUrl: 'https://www.workbuddy.cn/v2/as/genie-baas/oauth',
+        publishableKey: 'wbpk_C9rMGCjP88W5AL0iFQt0Mk_E99Tr7JIEL2r0ULSTIscVeyeT3KSl5nI'
+      };
+      var ALLOWED_RPC = {
+        hv_register: true,
+        hv_login: true,
+        hv_session_info: true,
+        hv_sync_save: true,
+        hv_submit_level: true,
+        hv_logout: true,
+        hv_leaderboard: true
+      };
+      var client = null;
+      function getClient() {
+        if (client) return client;
+        if (typeof WorkBuddyCloud === 'undefined' || !WorkBuddyCloud.createWorkBuddyCloud) {
+          throw new Error('云服务组件未加载');
+        }
+        client = WorkBuddyCloud.createWorkBuddyCloud({
+          endpoint: CLOUD_CFG.endpoint,
+          oauthRelayBaseUrl: CLOUD_CFG.oauthRelayBaseUrl,
+          publishableKey: CLOUD_CFG.publishableKey
+        });
+        return client;
+      }
+
+      window.addEventListener('message', function (e) {
+        var d = e.data;
+        if (!d || d.__hvBridge !== true) return;
+        if (d.type === 'ping') {
+          try { e.source && e.source.postMessage({ __hvBridge: true, type: 'ready' }, e.origin || '*'); } catch (_) {}
+          return;
+        }
+        if (d.type !== 'rpc') return;
+        if (!e.source) return;
+        var replyTo = e.source;
+        var replyOrigin = e.origin || '*';
+        function reply(payload) {
+          try {
+            replyTo.postMessage(payload, replyOrigin);
+          } catch (_) {}
+        }
+        var fn = d.fn;
+        if (!Object.prototype.hasOwnProperty.call(ALLOWED_RPC, fn)) {
+          reply({ __hvBridge: true, type: 'rpc-result', id: d.id, error: '不支持的调用' });
+          return;
+        }
+        new Promise(function (resolve, reject) {
+          whenSdk(resolve);
+          setTimeout(function () { reject(new Error('云服务组件加载超时')); }, 15000);
+        }).then(function () {
+          return getClient().database.rpc(fn, d.params || {});
+        }).then(function (res) {
+          res = res || {};
+          var cleanErr = null;
+          if (res.error) {
+            var er = res.error;
+            cleanErr = typeof er === 'string' ? { message: er } : {
+              code: er.code || '',
+              message: er.message || er.error_description || String(er)
+            };
+          }
+          reply({
+            __hvBridge: true, type: 'rpc-result', id: d.id,
+            res: { success: !!res.success, data: res.data === undefined ? null : res.data, error: cleanErr, status: res.status || 0 }
+          });
+        }).catch(function (err) {
+          reply({ __hvBridge: true, type: 'rpc-result', id: d.id, error: (err && err.message) ? String(err.message) : '网络连接失败' });
+        });
+      });
+
+      if (window.parent && window.parent !== window) {
+        try {
+          window.parent.postMessage({ __hvBridge: true, type: 'ready' }, '*');
+        } catch (_) {}
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1379,6 +1379,145 @@
   .sound-toggle .st-dot{ width:7px; height:7px; border-radius:50%; background:var(--green); display:inline-block; }
   .sound-toggle.is-muted .st-dot{ background:var(--red); }
   @media (max-width:640px){ .sound-toggle{ right:12px; bottom:12px; padding:6px 11px; font-size:10.5px; } }
+
+  /* ---------- 云端排行榜 / 账号弹层（独立于游戏原生弹层） ---------- */
+  .hv-modal{
+    position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;
+    padding:20px;background:rgba(28,30,33,.30);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    opacity:0;visibility:hidden;pointer-events:none;transition:opacity .18s ease,visibility .18s ease;
+  }
+  .hv-modal.show{opacity:1;visibility:visible;pointer-events:auto;}
+  .hv-modal-card{
+    width:min(660px,100%);max-height:calc(100vh - 32px);overflow-y:auto;overscroll-behavior:contain;
+    background:var(--panel);color:var(--ink);border:2px solid var(--ink);border-radius:22px;
+    box-shadow:8px 8px 0 var(--ink);padding:24px 26px 22px;scrollbar-width:thin;
+  }
+  .hv-modal.show .hv-modal-card{animation:hvCloudPop .36s cubic-bezier(.24,1.4,.42,1) both;}
+  @keyframes hvCloudPop{from{transform:translateY(14px) scale(.97);opacity:0;}to{transform:none;opacity:1;}}
+  .hv-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px;}
+  .hv-kicker{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.18em;color:var(--purple);margin-bottom:6px;}
+  .hv-modal-title{margin:0;font-size:26px;font-weight:900;letter-spacing:.04em;line-height:1.2;}
+  .hv-close{
+    appearance:none;-webkit-appearance:none;width:36px;height:36px;border-radius:12px;border:2px solid var(--ink);
+    background:var(--paper);color:var(--ink);font-size:22px;font-weight:800;line-height:1;cursor:pointer;flex-shrink:0;
+    transition:background .15s ease,transform .15s ease;
+  }
+  .hv-close:hover{background:var(--paper-deep);transform:translateY(-1px);}
+  .hv-seg-row{display:flex;gap:8px;background:var(--paper-deep);padding:5px;border-radius:14px;margin-bottom:16px;}
+  .hv-seg{
+    flex:1;appearance:none;-webkit-appearance:none;border:none;background:transparent;color:var(--muted);
+    font-family:var(--sans);font-size:14px;font-weight:800;padding:10px 12px;border-radius:10px;cursor:pointer;transition:all .16s ease;
+  }
+  .hv-seg.is-on{background:var(--panel);color:var(--ink);box-shadow:0 2px 6px rgba(28,30,33,.10);}
+  .hv-hint{font-size:13px;color:var(--muted);line-height:1.6;margin:0 0 14px;}
+  .hv-fields{display:flex;flex-direction:column;gap:12px;}
+  .hv-label{display:block;font-size:12px;font-weight:800;color:var(--ink);margin-bottom:6px;letter-spacing:.04em;}
+  .hv-input{
+    width:100%;box-sizing:border-box;padding:12px 14px;border:2px solid rgba(28,30,33,.22);border-radius:12px;
+    background:#fff;color:var(--ink);font-family:var(--sans);font-size:15px;outline:none;transition:border-color .15s ease,box-shadow .15s ease;
+  }
+  .hv-input:focus{border-color:var(--purple);box-shadow:0 0 0 3px rgba(139,63,214,.14);}
+  .hv-msg{
+    margin-top:14px;padding:10px 13px;border-radius:11px;font-size:12.5px;font-weight:700;line-height:1.5;
+    background:rgba(227,67,62,.10);color:var(--red-deep);border:1px solid rgba(227,67,62,.28);
+  }
+  .hv-msg.info{background:rgba(63,157,90,.10);color:var(--green-deep);border-color:rgba(63,157,90,.28);}
+  .hv-primary{
+    width:100%;margin-top:16px;padding:13px 18px;border:2px solid var(--ink);border-radius:14px;background:var(--ink);color:var(--panel);
+    font-family:var(--sans);font-size:15px;font-weight:800;letter-spacing:.08em;cursor:pointer;
+    box-shadow:0 4px 0 rgba(28,30,33,.25);transition:transform .14s ease,box-shadow .14s ease,opacity .14s ease;
+  }
+  .hv-primary:hover{transform:translateY(-1px);box-shadow:0 5px 0 rgba(28,30,33,.28);}
+  .hv-primary:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(28,30,33,.25);}
+  .hv-primary:disabled{opacity:.55;cursor:not-allowed;transform:none;}
+  .hv-sub-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;}
+  .hv-link-btn{
+    appearance:none;-webkit-appearance:none;border:none;background:none;color:var(--purple-deep);font-family:var(--sans);
+    font-size:12.5px;font-weight:800;cursor:pointer;padding:4px 2px;text-decoration:underline;text-underline-offset:3px;
+  }
+  .hv-mini-btn{
+    appearance:none;-webkit-appearance:none;border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);
+    font-family:var(--sans);font-size:12px;font-weight:800;padding:6px 11px;border-radius:10px;cursor:pointer;transition:background .14s ease;
+  }
+  .hv-mini-btn:hover{background:var(--paper-deep);}
+  .hv-mini-btn:disabled{opacity:.5;cursor:not-allowed;}
+  .hv-account-bar{
+    display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;
+    padding:10px 13px;border-radius:13px;background:var(--paper);border:1.5px solid rgba(28,30,33,.14);
+  }
+  .hv-acct-left{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;min-width:0;overflow-wrap:anywhere;}
+  .hv-acct-dot{width:9px;height:9px;border-radius:50%;background:#aaa49b;flex-shrink:0;}
+  .hv-acct-dot.on{background:var(--green);box-shadow:0 0 0 3px rgba(63,157,90,.18);}
+  .hv-acct-btns{display:flex;gap:8px;flex-wrap:wrap;}
+  .hv-sync-line{font-size:12px;color:var(--muted);margin:10px 2px 12px;line-height:1.5;}
+  .hv-board-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px;}
+  .hv-btab{
+    appearance:none;-webkit-appearance:none;padding:9px 6px;border:2px solid rgba(28,30,33,.18);border-radius:11px;
+    background:var(--panel);color:var(--ink);font-family:var(--sans);font-size:12.5px;font-weight:800;cursor:pointer;transition:all .14s ease;
+  }
+  .hv-btab:hover{border-color:var(--purple);}
+  .hv-btab.is-on{background:rgba(139,63,214,.11);border-color:var(--purple);color:var(--purple-deep);}
+  .hv-board-meta-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;flex-wrap:wrap;}
+  .hv-board-meta{font-size:12px;color:var(--muted);font-weight:600;}
+  .hv-board-meta-btns{display:flex;align-items:center;gap:10px;}
+  .hv-board-grid-head,.hv-brow{
+    display:grid;grid-template-columns:62px minmax(0,1fr) 104px 150px;align-items:center;gap:8px;padding:9px 12px;
+  }
+  .hv-board-grid-head{
+    font-family:var(--mono);font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.06em;
+    border-bottom:1.5px solid rgba(28,30,33,.12);
+  }
+  .hv-board-list{max-height:min(38vh,340px);overflow-y:auto;overscroll-behavior:contain;border-radius:12px;scrollbar-width:thin;}
+  .hv-brow{
+    background:var(--paper);border:1px solid rgba(28,30,33,.08);border-radius:12px;margin-bottom:7px;font-size:13px;transition:transform .12s ease;
+  }
+  .hv-brow.is-me{background:rgba(139,63,214,.10);border-color:rgba(139,63,214,.38);box-shadow:inset 4px 0 0 var(--purple);}
+  .hv-rank{
+    display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9px;
+    font-family:var(--mono);font-weight:900;font-size:13px;background:var(--paper-deep);color:var(--ink);
+  }
+  .hv-rank.r1{background:#f6c453;color:#3d2a00;border:1.5px solid #8a6410;}
+  .hv-rank.r2{background:#d9dde3;color:#2f3642;border:1.5px solid #7d8696;}
+  .hv-rank.r3{background:#e7b48c;color:#4a2610;border:1.5px solid #9e5e2d;}
+  .hv-bname{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:6px;}
+  .hv-me-tag{font-size:10px;font-weight:800;padding:1px 6px;border-radius:99px;background:var(--purple);color:#fff;flex-shrink:0;}
+  .hv-bval{font-family:var(--mono);font-weight:900;font-size:15px;color:var(--purple-deep);}
+  .hv-bdetail{font-family:var(--mono);font-size:11.5px;color:var(--muted);white-space:nowrap;}
+  .hv-board-empty{padding:30px 16px;text-align:center;color:var(--muted);font-size:13px;line-height:1.7;}
+  .hv-my-card{
+    margin-top:12px;padding:12px 14px;border-radius:13px;background:var(--paper);border:1.5px dashed rgba(28,30,33,.24);
+    font-size:12.5px;font-weight:700;line-height:1.6;color:var(--ink);
+  }
+  .hv-toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);z-index:230;padding:10px 18px;border-radius:999px;
+    background:var(--ink);color:var(--panel);font-size:13px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.22);
+    opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;max-width:88vw;text-align:center;
+  }
+  .hv-toast.show{opacity:1;transform:translate(-50%,0);}
+  .hv-home-note{margin-top:16px;font-size:11.5px;color:var(--muted);font-weight:600;letter-spacing:.03em;}
+  .hv-ch-lb-btn{
+    position:absolute;right:0;top:0;appearance:none;-webkit-appearance:none;padding:8px 16px;border:2px solid var(--purple-deep);
+    border-radius:11px;background:rgba(139,63,214,.10);color:var(--purple-deep);font-family:var(--sans);font-size:12px;
+    font-weight:800;cursor:pointer;letter-spacing:.06em;transition:background .14s ease,transform .14s ease;
+  }
+  .hv-ch-lb-btn:hover{background:rgba(139,63,214,.20);transform:translateY(-1px);}
+  .hv-cloud-chip{
+    appearance:none;-webkit-appearance:none;padding:3px 10px;border:1.5px solid rgba(28,30,33,.22);border-radius:999px;
+    background:var(--panel);color:var(--muted);font-family:var(--sans);font-size:11px;font-weight:700;cursor:pointer;
+  }
+  .hv-cloud-chip.is-on{border-color:rgba(63,157,90,.55);background:rgba(63,157,90,.10);color:var(--green-deep);}
+  @media (max-width:640px){
+    .hv-modal{padding:10px;}
+    .hv-modal-card{padding:18px 16px 16px;border-radius:18px;box-shadow:5px 5px 0 var(--ink);}
+    .hv-modal-title{font-size:22px;}
+    .hv-board-grid-head,.hv-brow{grid-template-columns:44px minmax(0,1fr) 76px 96px;padding:8px 8px;gap:6px;}
+    .hv-bval{font-size:13px;}
+    .hv-bdetail{font-size:10px;}
+    .hv-board-tabs{gap:6px;}
+    .hv-btab{font-size:11.5px;padding:8px 4px;}
+    .hv-ch-lb-btn{position:static;}
+  }
+
 </style>
 </head>
 <body data-page-node-id="qTAMbPbu7yku5ZlFI4wvua" class="is-home">
@@ -1442,7 +1581,9 @@
     <div data-page-node-id="XyWzwbDLO7TSq2d1VeBpOd" class="home-actions">
       <button data-page-node-id="fCoE0CmplpXeUoeAI4OyFI" class="home-btn home-btn-primary" id="homeStart" type="button"><!--pnid:be6SAoK19IcOEELChOEWkk-->开始游戏</button>
       <button data-page-node-id="M6JgCPUgipGt08XKwfQKfJ" class="home-btn" id="homeRules" type="button"><!--pnid:8PfZqfg6PwgHquaFHJvFr7-->游戏规则</button>
+      <button class="home-btn" id="homeLeaderboardBtn" type="button" title="查看第二章 c2rt 排行榜与云存档">排行榜</button>
     </div>
+    <div class="hv-home-note" id="homeCloudNote">云端排行榜：未登录也可畅玩，登录后成绩自动同步</div>
     <div data-page-node-id="kh7WhsOvlqIbPhanPm1RAD" class="home-foot"><!--pnid:dCRlieVymmrOZ4l0GyZ1St-->HVQUBE · 以窗口为游戏</div>
   </section>
 
@@ -1502,6 +1643,7 @@
       <div data-page-node-id="xnIBfyGZA4W8vFlkUVvcAt" class="chapter-top">
         <button data-page-node-id="qWiwaCxt5be0t5mv93sHym" class="chapter-home-btn" id="chapterHome" type="button"><!--pnid:rmZQKLl1PQbk3fV8e5Nkyq-->← 主页</button>
         <span data-page-node-id="G9GX8RWcCcC9DiL9CfzcA1" class="chapter-kicker" id="chapterKicker"><!--pnid:fIjRMVKAukodpDruunQwPv-->CHAPTER 01 · WINDOW PROTOCOL</span>
+        <button class="hv-ch-lb-btn" id="chapterLeaderboardBtn" type="button">排行榜</button>
       </div>
       <h2 data-page-node-id="TsvzTVkjcLQgJqG8aFLaYl" class="chapter-title" id="chapterTitle"><!--pnid:SQKvvVCi25uZZtoWSwua1W-->第一章节</h2>
       <div data-page-node-id="JNRQKaRa67jElPyZEkWcs9" class="chapter-sub" id="chapterSub"><!--pnid:MHimjSfgQkiS9Qp4lZTCbd-->FIRST CHAPTER · 8 LEVELS</div>
@@ -1510,6 +1652,7 @@
         <span data-page-node-id="Ihg6UM4FbihVSTFUyJOEF4" id="chapterProgress"><!--pnid:prumaTUYswgFVbRgza0Cys-->已通关 0 / 8</span>
         <span data-page-node-id="ICmq32RXFWY4WqDOisYqhg" class="chapter-badge" id="chapterBadge"><!--pnid:KLWIacsFL1fAw989a2pHpE-->第一章 通关</span>
         <button data-page-node-id="aWO6w63ooT07M523zwpJP7" class="chapter-unlock" id="chapterUnlockBadge" type="button"><!--pnid:ECBTyiLnHgwPpBzur1eMgO-->第二章 已解锁 →</button>
+        <button class="hv-cloud-chip" id="chapterCloudChip" type="button" title="云存档与账号状态">云同步未开启</button>
       </div>
     </header>
     <nav data-page-node-id="O96CNna2rmSfEzwfOwiUaF" aria-label="章节切换" class="chapter-tabs" id="chapterTabs" role="tablist">
@@ -1527,6 +1670,84 @@
     </div>
   </div>
 </section>
+
+
+<div class="hv-modal" id="hvCloudModal" role="dialog" aria-modal="true" aria-labelledby="hvModalTitle" aria-hidden="true">
+  <div class="hv-modal-card">
+    <div class="hv-modal-head">
+      <div>
+        <div class="hv-kicker">CLOUD · C2RT LEADERBOARD</div>
+        <h2 class="hv-modal-title" id="hvModalTitle">c2rt 排行榜</h2>
+      </div>
+      <button class="hv-close" id="hvModalClose" type="button" aria-label="关闭排行榜">×</button>
+    </div>
+
+    <section id="hvAuthPane" aria-label="账号登录或创建">
+      <div class="hv-seg-row" role="tablist" aria-label="账号方式">
+        <button class="hv-seg is-on" id="hvTabLogin" type="button" role="tab" aria-selected="true">登录账号</button>
+        <button class="hv-seg" id="hvTabRegister" type="button" role="tab" aria-selected="false">创建账号</button>
+      </div>
+      <p class="hv-hint" id="hvAuthHint">输入名称和密码登录。登录后，你的前八关成绩、解锁进度与第二章 c2rt 都会自动保存到云端。</p>
+      <div class="hv-fields">
+        <div>
+          <label class="hv-label" for="hvNameInput">昵称 / 名称</label>
+          <input class="hv-input" id="hvNameInput" type="text" maxlength="16" autocomplete="username" placeholder="输入昵称（1～16 个字符）">
+        </div>
+        <div>
+          <label class="hv-label" for="hvPassInput">密码</label>
+          <input class="hv-input" id="hvPassInput" type="password" maxlength="64" autocomplete="current-password" placeholder="输入密码（至少 4 位）">
+        </div>
+        <div id="hvConfirmWrap" hidden>
+          <label class="hv-label" for="hvPass2Input">确认密码</label>
+          <input class="hv-input" id="hvPass2Input" type="password" maxlength="64" autocomplete="new-password" placeholder="再次输入密码确认">
+        </div>
+      </div>
+      <div class="hv-msg" id="hvAuthMsg" hidden></div>
+      <button class="hv-primary" id="hvAuthSubmit" type="button">登录并同步成绩</button>
+      <div class="hv-sub-actions">
+        <button class="hv-link-btn" id="hvPeekBtn" type="button">暂不登录，先看看排行榜 →</button>
+        <span style="font-size:11.5px;color:var(--muted);">平时游玩不会弹出登录框</span>
+      </div>
+    </section>
+
+    <section id="hvBoardPane" aria-label="排行榜榜单" hidden>
+      <div class="hv-account-bar">
+        <div class="hv-acct-left"><span class="hv-acct-dot" id="hvAcctDot"></span><span id="hvAcctLabel">未登录</span></div>
+        <div class="hv-acct-btns">
+          <button class="hv-mini-btn" id="hvSyncNowBtn" type="button" hidden>立即同步成绩</button>
+          <button class="hv-mini-btn" id="hvSwitchAcctBtn" type="button">登录 / 创建账号</button>
+          <button class="hv-mini-btn" id="hvLogoutBtn" type="button" hidden>退出登录</button>
+        </div>
+      </div>
+      <div class="hv-sync-line" id="hvSyncLine"></div>
+
+      <div class="hv-board-tabs" id="hvBoardTabs" role="tablist" aria-label="排行榜切换">
+        <button class="hv-btab is-on" data-btab="-1" type="button" role="tab">第二章总榜</button>
+        <button class="hv-btab" data-btab="8" type="button" role="tab">第 9 关</button>
+        <button class="hv-btab" data-btab="9" type="button" role="tab">第 10 关</button>
+        <button class="hv-btab" data-btab="10" type="button" role="tab">第 11 关</button>
+      </div>
+
+      <div class="hv-board-meta-row">
+        <span class="hv-board-meta" id="hvBoardMeta">准备加载榜单…</span>
+        <div class="hv-board-meta-btns">
+          <button class="hv-mini-btn" id="hvBoardRefresh" type="button">刷新</button>
+          <button class="hv-link-btn" id="hvBackAuthBtn" type="button" hidden>去登录</button>
+        </div>
+      </div>
+
+      <div class="hv-board-grid-head" id="hvBoardHead">
+        <span>排名</span><span>玩家昵称</span><span id="hvHeadVal">c2rt</span><span id="hvHeadDetail">血量 / 用时</span>
+      </div>
+      <div class="hv-board-list" id="hvBoardList"></div>
+
+      <div class="hv-my-card" id="hvMyCard"></div>
+    </section>
+  </div>
+</div>
+<div class="hv-toast" id="hvCloudToast" role="status" aria-live="polite"></div>
+
+<script src="./assets/vendor/workbuddy-cloud-sdk.global.js"></script>
 
 <script data-page-node-id="aCbzwykx2Ab5Db6Ti2F8Ie" src="./assets/levels/level9-purple.js"></script>
 <script data-page-node-id="brfau9CBbpDZnUPXHL6Wni" src="./assets/levels/level10.js"></script>
@@ -1711,6 +1932,9 @@
   /* ============================================================
      二、全局状态
      ============================================================ */
+  // HV_PERF_OPT_V1: 渲染层性能优化（视野剔除 + 背景缓存 + 自适应画布分辨率，不改变玩法与外观）
+  const viewCull = { x0: -1e9, y0: -1e9, x1: 1e9, y1: 1e9, on: false };
+  let perfDynScale = 1;
   let cssW = 1, cssH = 1, dpr = 1;       // 视口像素尺寸与像素比
   let mmW = 1, mmH = 1, mmDpr = 1;
 
@@ -3406,6 +3630,7 @@
     Sound.play('clear', 0.92);
     syncHud();   // 刷新 BEST
     showClearOverlay(res, isChapterEnd, ch, justUnlocked);
+    hvCloudOnLevelClear(idx);
   }
 
   /* ============================================================
@@ -3753,6 +3978,7 @@
   }
 
   function drawRedSingle(z, t) {
+    if (viewCull.on && !rectsOverlap(z.x, z.y, z.w, z.h, viewCull.x0, viewCull.y0, viewCull.x1 - viewCull.x0, viewCull.y1 - viewCull.y0)) return;
     const rad = Math.max(0, Math.min(18, z.w / 2, z.h / 2));
 
     ctx.save();
@@ -3791,9 +4017,16 @@
 
   function traceRects(rects, expand) {
     ctx.beginPath();
+    const m = expand + 4;
     for (const r of rects) {
+      if (viewCull.on && (r.x + r.w < viewCull.x0 - m || r.x > viewCull.x1 + m || r.y + r.h < viewCull.y0 - m || r.y > viewCull.y1 + m)) continue;
       ctx.rect(r.x - expand, r.y - expand, r.w + expand * 2, r.h + expand * 2);
     }
+  }
+
+  // 计算斜纹循环起始值：与原始步长/相位完全一致，只跳过一定落在可视区外的线段
+  function stripeLoopStart(base, dLo, gap) {
+    return base + Math.ceil((dLo - base) / gap) * gap;
   }
 
   /** 组合红区：把多个矩形合并成一个带统一外描边的异形红块 */
@@ -3820,17 +4053,22 @@
     ctx.save();
     traceRects(rects, 0);
     ctx.clip('nonzero');
+    const ix0 = Math.max(minX, viewCull.x0), iy0 = Math.max(minY, viewCull.y0);
+    const ix1 = Math.min(maxX, viewCull.x1), iy1 = Math.min(maxY, viewCull.y1);
+    if (ix1 <= ix0 || iy1 <= iy0) { ctx.restore(); ctx.restore(); return; }
     ctx.fillStyle = 'rgba(227,67,62,0.42)';
-    ctx.fillRect(minX, minY, maxX - minX, maxY - minY);
+    ctx.fillRect(ix0, iy0, ix1 - ix0, iy1 - iy0);
 
     const gap = 26;
     const stripeW = 7;
     const off = (t * 9) % gap;
     const diagLen = (maxY - minY) + 40;
+    const kSlope = diagLen / Math.max(1, maxY - minY);
     ctx.strokeStyle = 'rgba(255,255,255,0.14)';
     ctx.lineWidth = stripeW;
     ctx.beginPath();
-    for (let d = minX - diagLen - gap + off; d < maxX + gap + off; d += gap) {
+    const baseR = minX - diagLen - gap + off;
+    for (let d = stripeLoopStart(baseR, ix0 - (maxY - iy0) * kSlope, gap); d < ix1 - (maxY - iy1) * kSlope + gap; d += gap) {
       ctx.moveTo(d, maxY + 2);
       ctx.lineTo(d + diagLen, minY - 2);
     }
@@ -3841,13 +4079,14 @@
     grad.addColorStop(0, 'rgba(255,255,255,0.18)');
     grad.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = grad;
-    ctx.fillRect(minX, minY, maxX - minX, glowH);
+    ctx.fillRect(ix0, minY, ix1 - ix0, glowH);
     ctx.restore();
     ctx.restore();
   }
 
   /** 紫区：窗口内外都会造成伤害的强蚀区；紫色 + 与红区相反的斜纹 + 中央脉动亮带 */
   function drawPurpleSingle(z, t) {
+    if (viewCull.on && !rectsOverlap(z.x, z.y, z.w, z.h, viewCull.x0, viewCull.y0, viewCull.x1 - viewCull.x0, viewCull.y1 - viewCull.y0)) return;
     const rad = Math.max(0, Math.min(18, z.w / 2, z.h / 2));
     ctx.save();
     rr(ctx, z.x, z.y, z.w, z.h, rad);
@@ -3906,16 +4145,21 @@
     ctx.save();
     traceRects(rects, 0);
     ctx.clip('nonzero');
+    const ix0 = Math.max(minX, viewCull.x0), iy0 = Math.max(minY, viewCull.y0);
+    const ix1 = Math.min(maxX, viewCull.x1), iy1 = Math.min(maxY, viewCull.y1);
+    if (ix1 <= ix0 || iy1 <= iy0) { ctx.restore(); ctx.restore(); return; }
     ctx.fillStyle = 'rgba(139,63,214,0.40)';
-    ctx.fillRect(minX, minY, maxX - minX, maxY - minY);
+    ctx.fillRect(ix0, iy0, ix1 - ix0, iy1 - iy0);
 
     const gap = 18;
     const off = (t * 16) % gap;
     const diagLen = (maxY - minY) + 40;
+    const kSlope = diagLen / Math.max(1, maxY - minY);
     ctx.strokeStyle = 'rgba(255,255,255,0.20)';
     ctx.lineWidth = 7;
     ctx.beginPath();
-    for (let d = minX - diagLen - gap + off; d < maxX + gap + off; d += gap) {
+    const baseP = minX - diagLen - gap + off;
+    for (let d = stripeLoopStart(baseP, ix0 - (iy1 - minY) * kSlope, gap); d < ix1 - (iy0 - minY) * kSlope + gap; d += gap) {
       ctx.moveTo(d, minY - 2);
       ctx.lineTo(d + diagLen, maxY + 2);
     }
@@ -3928,7 +4172,7 @@
     grad.addColorStop(0.5, 'rgba(255,255,255,' + (0.16 + 0.06 * Math.sin(t * 5)).toFixed(3) + ')');
     grad.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = grad;
-    ctx.fillRect(minX, midY - band, maxX - minX, band * 2);
+    ctx.fillRect(ix0, midY - band, ix1 - ix0, band * 2);
     ctx.restore();
     ctx.restore();
   }
@@ -3954,15 +4198,20 @@
     ctx.save();
     traceRects(rects, 0);
     ctx.clip('nonzero');
+    const ix0 = Math.max(minX, viewCull.x0), iy0 = Math.max(minY, viewCull.y0);
+    const ix1 = Math.min(maxX, viewCull.x1), iy1 = Math.min(maxY, viewCull.y1);
+    if (ix1 <= ix0 || iy1 <= iy0) { ctx.restore(); ctx.restore(); return; }
     ctx.fillStyle = 'rgba(63,157,90,0.38)';
-    ctx.fillRect(minX, minY, maxX - minX, maxY - minY);
+    ctx.fillRect(ix0, iy0, ix1 - ix0, iy1 - iy0);
     const gap = 26;
     const off = (t * 9) % gap;
     const diagLen = (maxY - minY) + 40;
+    const kSlope = diagLen / Math.max(1, maxY - minY);
     ctx.strokeStyle = 'rgba(255,255,255,0.16)';
     ctx.lineWidth = 7;
     ctx.beginPath();
-    for (let d = minX - diagLen - gap + off; d < maxX + gap + off; d += gap) {
+    const baseG = minX - diagLen - gap + off;
+    for (let d = stripeLoopStart(baseG, ix0 - (maxY - iy0) * kSlope, gap); d < ix1 - (maxY - iy1) * kSlope + gap; d += gap) {
       ctx.moveTo(d, maxY + 2);
       ctx.lineTo(d + diagLen, minY - 2);
     }
@@ -3972,12 +4221,13 @@
     grad.addColorStop(0, 'rgba(255,255,255,0.18)');
     grad.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = grad;
-    ctx.fillRect(minX, minY, maxX - minX, glowH);
+    ctx.fillRect(ix0, minY, ix1 - ix0, glowH);
     ctx.restore();
     ctx.restore();
   }
 
   function drawGreenSingle(z, t) {
+    if (viewCull.on && !rectsOverlap(z.x, z.y, z.w, z.h, viewCull.x0, viewCull.y0, viewCull.x1 - viewCull.x0, viewCull.y1 - viewCull.y0)) return;
     const rad = Math.max(0, Math.min(18, z.w / 2, z.h / 2));
     ctx.save();
     rr(ctx, z.x, z.y, z.w, z.h, rad);
@@ -4029,6 +4279,7 @@
   /** 告示牌：克制的深色小牌 + 文字标记 */
   function drawSigns(t) {
     for (const s of (level.signs || [])) {
+      if (viewCull.on && !rectsOverlap(s.x, s.y, s.w, s.h, viewCull.x0, viewCull.y0, viewCull.x1 - viewCull.x0, viewCull.y1 - viewCull.y0)) continue;
       ctx.save();
       rr(ctx, s.x, s.y, s.w, s.h, 3);
       ctx.fillStyle = '#f7f3ea';
@@ -4113,25 +4364,48 @@
   }
 
   /** 桌面上的很淡的点阵纹理（只在协议窗口之外 / 主页背景透出来） */
-  function drawDesktopDots(w, h) {
+  const bgCacheCanvas = document.createElement('canvas');
+  const bgCacheCtx = bgCacheCanvas.getContext('2d');
+  let bgCacheKey = '';
+
+  function drawDesktopDotsOn(c, w, h) {
     const gap = 26;
-    ctx.save();
-    ctx.fillStyle = 'rgba(28,30,33,0.075)';
-    ctx.beginPath();
+    c.fillStyle = 'rgba(28,30,33,0.075)';
+    c.beginPath();
     for (let y = 14; y < h; y += gap) {
       for (let x = 14; x < w; x += gap) {
-        ctx.rect(x - 0.85, y - 0.85, 1.7, 1.7);
+        c.rect(x - 0.85, y - 0.85, 1.7, 1.7);
       }
     }
-    ctx.fill();
+    c.fill();
+  }
+
+  function drawDesktopBackground() {
+    // 缓存按物理像素生成一次，尺寸与主画布 backing store 完全一致，绘制时 1:1 拷贝
+    const key = cv.width + 'x' + cv.height + ':' + cssW + 'x' + cssH;
+    if (bgCacheCanvas.width !== cv.width || bgCacheCanvas.height !== cv.height) {
+      bgCacheCanvas.width = cv.width;
+      bgCacheCanvas.height = cv.height;
+      bgCacheKey = '';
+    }
+    if (bgCacheKey !== key) {
+      bgCacheCtx.setTransform(1, 0, 0, 1, 0, 0);
+      bgCacheCtx.clearRect(0, 0, bgCacheCanvas.width, bgCacheCanvas.height);
+      bgCacheCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      bgCacheCtx.fillStyle = C.paperDeep;
+      bgCacheCtx.fillRect(0, 0, cssW, cssH);
+      drawDesktopDotsOn(bgCacheCtx, cssW, cssH);
+      bgCacheKey = key;
+    }
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(bgCacheCanvas, 0, 0);
     ctx.restore();
   }
 
   function drawPlainOutside() {
+    drawDesktopBackground();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = C.paperDeep;
-    ctx.fillRect(0, 0, cssW, cssH);
-    drawDesktopDots(cssW, cssH);
   }
 
   /** 协议窗口的外框装饰：标题栏（拖动区）、边框、右下角缩放手柄 */
@@ -4207,8 +4481,8 @@
     ctx.lineWidth = 1.2;
     ctx.setLineDash([7, 7]);
     ctx.beginPath();
-    ctx.moveTo(tw.shaftX, tw.topY + 18);
-    ctx.lineTo(tw.shaftX, tw.groundTop - 6);
+    ctx.moveTo(tw.shaftX, Math.max(tw.topY + 18, viewCull.y0));
+    ctx.lineTo(tw.shaftX, Math.min(tw.groundTop - 6, viewCull.y1));
     ctx.stroke();
     ctx.setLineDash([]);
 
@@ -4218,7 +4492,7 @@
     ctx.textBaseline = 'middle';
     for (let f = 0; f < tw.floors.length; f++) {
       ctx.fillStyle = 'rgba(28,30,33,0.34)';
-      ctx.fillText('F' + (f + 1), 1512, tw.floors[f] - 10);
+      if (!viewCull.on || (tw.floors[f] > viewCull.y0 - 30 && tw.floors[f] < viewCull.y1 + 30)) ctx.fillText('F' + (f + 1), 1512, tw.floors[f] - 10);
     }
 
     ctx.restore();
@@ -4231,10 +4505,8 @@
     const rad = 10;
 
     // 桌面底色 + 很淡的点阵纹理：协议窗口之外看不到任何地图内容
+    drawDesktopBackground();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = C.paperDeep;
-    ctx.fillRect(0, 0, cssW, cssH);
-    drawDesktopDots(cssW, cssH);
 
     // 1) 世界只在协议窗口内部绘制：窗口是看地图的唯一取景口
     ctx.save();
@@ -4245,17 +4517,28 @@
     ctx.fillStyle = C.paper;
     ctx.fillRect(camX, camY, v.w, v.h);
     drawGrid(v.w, v.h);
+
+    // 视野裁剪盒（世界坐标，外扩 40px 余量，保证边界抗锯齿与描边完整）
+    viewCull.x0 = camX - 40;
+    viewCull.y0 = camY - 40;
+    viewCull.x1 = camX + v.w + 40;
+    viewCull.y1 = camY + v.h + 40;
+    viewCull.on = true;
+
     if (level.tower) drawTowerMarks();
 
     // 先画平台，再画半透明红/紫/绿区：能透过色块看到下面的路
-    for (const p of level.platforms) drawPlatform(p);
+    for (const p of level.platforms) {
+      if (rectsOverlap(p.x, p.y, p.w, p.h, viewCull.x0, viewCull.y0, viewCull.x1 - viewCull.x0, viewCull.y1 - viewCull.y0)) drawPlatform(p);
+    }
     for (const g of level.redGroups) drawRedGroup(g, t);
     for (const g of level.purpleGroups || []) drawPurpleGroup(g, t);
     for (const g of level.greenGroups || []) drawGreenGroup(g, t);
     drawSigns(t);
-    drawGoal(level.goal, t);
+    if (level.goal && rectsOverlap(level.goal.x - 20, level.goal.y - 30, level.goal.w + 40, level.goal.h + 50, viewCull.x0, viewCull.y0, viewCull.x1 - viewCull.x0, viewCull.y1 - viewCull.y0)) drawGoal(level.goal, t);
     // 主角也在窗口裁剪之内：走出窗口后在画面里不可见
     drawPlayer(player, facing);
+    viewCull.on = false;
     ctx.restore();
 
     // 2) 窗口内红区灼烧时的泛红（只染窗口内部）
@@ -4394,6 +4677,7 @@
 
   function frame(now) {
     requestAnimationFrame(frame);
+    perfTrackFrame(now);
 
     if (!lastT) lastT = now;
     let dt = (now - lastT) / 1000;
@@ -4504,14 +4788,50 @@
   }
 
   /** 把画布尺寸与视口 CSS 尺寸同步（窗口尺寸变化 / 最大化瞬间都会用到） */
+  function applyCanvasBacking() {
+    const rawDpr = Math.min(window.devicePixelRatio || 1, 2);
+    // 基础像素预算约 230 万物理像素（例如 2100x1100），避免 2x/3x 高分屏直接 4~9 倍像素填充压垮光栅化
+    const baseDpr = Math.min(rawDpr, Math.max(1, Math.sqrt(2300000 / (cssW * cssH))));
+    dpr = Math.max(0.5, baseDpr * perfDynScale);
+    cv.width = Math.max(1, Math.round(cssW * dpr));
+    cv.height = Math.max(1, Math.round(cssH * dpr));
+    bgCacheKey = '';
+  }
+
   function syncCanvasMetrics() {
     cssW = Math.max(1, window.innerWidth);
     cssH = Math.max(1, window.innerHeight);
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-    cv.width = Math.round(cssW * dpr);
-    cv.height = Math.round(cssH * dpr);
+    applyCanvasBacking();
     resizeMinimap();
+  }
+
+  // 动态帧率守护：若真实帧间隔持续偏高（低于约 48fps），自动按比例下调画布内部分辨率；恢复流畅后再缓慢回升
+  let perfLastNow = 0, perfWinSum = 0, perfWinN = 0, perfCooldown = 90;
+  function perfTrackFrame(now) {
+    if (perfLastNow > 0) {
+      const dtMs = now - perfLastNow;
+      if (perfCooldown > 0) perfCooldown--;
+      if (state === 'playing' && !document.hidden && dtMs > 1 && dtMs < 200 && perfCooldown <= 0) {
+        perfWinSum += dtMs;
+        perfWinN++;
+        if (perfWinN >= 45) {
+          const avg = perfWinSum / perfWinN;
+          perfWinSum = 0; perfWinN = 0;
+          if (avg > 21 && perfDynScale > 0.55) {
+            perfDynScale = Math.max(0.55, Math.round(perfDynScale * 0.82 * 100) / 100);
+            applyCanvasBacking();
+            perfCooldown = 45;
+          } else if (avg < 17.1 && perfDynScale < 1) {
+            perfDynScale = Math.min(1, Math.round((perfDynScale + 0.05) * 100) / 100);
+            applyCanvasBacking();
+            perfCooldown = 180;
+          }
+        }
+      } else if (state !== 'playing' || document.hidden) {
+        perfWinSum = 0; perfWinN = 0;
+      }
+    }
+    perfLastNow = now;
   }
 
   /**
@@ -5014,7 +5334,838 @@
     requestAnimationFrame(frame);
   }
 
+  /* ============================================================
+     云服务：昵称密码账号 · 前八关成绩与解锁进度云同步 · 第二章 c2rt 排行榜
+     说明：只在用户点击「排行榜」时弹出界面；平时绝不主动弹登录框。
+     ============================================================ */
+  const HV_CLOUD_CFG = {
+    endpoint: 'https://hvqube-c2rt.app.workbuddy.host',
+    oauthRelayBaseUrl: 'https://www.workbuddy.cn/v2/as/genie-baas/oauth',
+    publishableKey: 'wbpk_C9rMGCjP88W5AL0iFQt0Mk_E99Tr7JIEL2r0ULSTIscVeyeT3KSl5nI'
+  };
+  const HV_TOKEN_KEY = 'hvqube_cloud_token_v1';
+
+  const hvC = {
+    client: null,
+    sdkMissing: false,
+    token: '',
+    nickname: '',
+    status: 'idle',      // idle | restoring | ok | offline
+    modalOpen: false,
+    mode: 'login',       // login | register
+    view: 'auth',        // auth | board
+    boardTab: -1,
+    boardSeq: 0,
+    boardRows: [],
+    boardTotal: 0,
+    boardLoaded: false,
+    boardError: '',
+    boardStamp: '',
+    pendingAuth: false,
+    syncingAll: false,
+    queue: Promise.resolve(),
+    lastFocus: null,
+    toastTimer: null
+  };
+
+  function hvEl(id) { return document.getElementById(id); }
+
+  function getCloudClient() {
+    if (hvC.client) return hvC.client;
+    if (typeof WorkBuddyCloud === 'undefined' || !WorkBuddyCloud || typeof WorkBuddyCloud.createWorkBuddyCloud !== 'function') {
+      hvC.sdkMissing = true;
+      return null;
+    }
+    hvC.client = WorkBuddyCloud.createWorkBuddyCloud({
+      endpoint: HV_CLOUD_CFG.endpoint,
+      oauthRelayBaseUrl: HV_CLOUD_CFG.oauthRelayBaseUrl,
+      publishableKey: HV_CLOUD_CFG.publishableKey
+    });
+    return hvC.client;
+  }
+
+  const HV_BRIDGE_URL = HV_CLOUD_CFG.endpoint + '/bridge.html?sharecode=4UYXEI6MTR';
+  const hvBridge = { frame: null, ready: false, seq: 1, pending: new Map(), listenersBound: false };
+
+  function canDirectCloud() {
+    try {
+      if (location.protocol !== 'http:' && location.protocol !== 'https:') return false;
+      const h = location.hostname || '';
+      if (h === '127.0.0.1' || h === 'localhost') return true;
+      if (location.origin === HV_CLOUD_CFG.endpoint) return true;
+      if (h === 'www.workbuddy.cn' || h === 'workbuddy.cn') return true;
+      return false;
+    } catch (_) { return false; }
+  }
+
+  function ensureBridge() {
+    if (!hvBridge.listenersBound) {
+      hvBridge.listenersBound = true;
+      window.addEventListener('message', (e) => {
+        const f = hvBridge.frame;
+        if (!f || e.source !== f.contentWindow) return;
+        const d = e.data;
+        if (!d || d.__hvBridge !== true) return;
+        if (d.type === 'ready') {
+          hvBridge.ready = true;
+          return;
+        }
+        if (d.type === 'rpc-result' && d.id != null) {
+          const job = hvBridge.pending.get(d.id);
+          if (!job) return;
+          hvBridge.pending.delete(d.id);
+          clearTimeout(job.timer);
+          if (d.error) job.reject(new Error(String(d.error)));
+          else job.resolve(d.res || null);
+        }
+      });
+    }
+    if (!hvBridge.frame) {
+      const f = document.createElement('iframe');
+      f.src = HV_BRIDGE_URL;
+      f.title = '云连接';
+      f.setAttribute('aria-hidden', 'true');
+      f.tabIndex = -1;
+      f.style.cssText = 'position:fixed;width:0;height:0;border:0;opacity:0;pointer-events:none;visibility:hidden;';
+      (document.body || document.documentElement).appendChild(f);
+      hvBridge.frame = f;
+    }
+  }
+
+  function waitBridgeReady(timeoutMs) {
+    ensureBridge();
+    if (hvBridge.ready) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const started = Date.now();
+      const tick = () => {
+        if (hvBridge.ready) { resolve(); return; }
+        if (Date.now() - started > (timeoutMs || 20000)) {
+          reject(new Error('云连接初始化超时，请检查网络后重试'));
+          return;
+        }
+        try {
+          hvBridge.frame.contentWindow && hvBridge.frame.contentWindow.postMessage({ __hvBridge: true, type: 'ping' }, '*');
+        } catch (_) {}
+        setTimeout(tick, 350);
+      };
+      tick();
+    });
+  }
+
+  async function bridgeRpc(fnName, params) {
+    await waitBridgeReady(20000);
+    return new Promise((resolve, reject) => {
+      const id = 'b' + (hvBridge.seq++) + '_' + Date.now().toString(36);
+      const timer = setTimeout(() => {
+        if (hvBridge.pending.has(id)) {
+          hvBridge.pending.delete(id);
+          reject(new Error('网络连接超时，请稍后再试'));
+        }
+      }, 30000);
+      hvBridge.pending.set(id, { resolve, reject, timer });
+      try {
+        hvBridge.frame.contentWindow.postMessage({ __hvBridge: true, type: 'rpc', id, fn: fnName, params: params || {} }, '*');
+      } catch (err) {
+        clearTimeout(timer);
+        hvBridge.pending.delete(id);
+        reject(new Error('云连接暂时不可用，请重试'));
+      }
+    });
+  }
+
+  function unwrapCloudRes(res) {
+    if (!res || res.error) {
+      const raw = (res && res.error && (res.error.message || res.error.error_description)) || '';
+      const msg = /failed to fetch|network|load failed/i.test(String(raw))
+        ? '网络连接失败，请检查网络后再试'
+        : (raw || '云服务暂时繁忙，请稍后再试');
+      const err = new Error(msg);
+      err.isNetwork = /网络连接失败/.test(msg);
+      throw err;
+    }
+    if (res.data == null) throw new Error('服务器暂时没有响应，请稍后再试');
+    return res.data;
+  }
+
+  async function hvRpc(fnName, params) {
+    if (!canDirectCloud()) {
+      return unwrapCloudRes(await bridgeRpc(fnName, params));
+    }
+    const c = getCloudClient();
+    if (!c) throw new Error('云服务组件还没加载成功，请刷新页面再试一次');
+    try {
+      return unwrapCloudRes(await c.database.rpc(fnName, params || {}));
+    } catch (err) {
+      if (err && err.isNetwork) {
+        return unwrapCloudRes(await bridgeRpc(fnName, params));
+      }
+      throw err;
+    }
+  }
+
+  function safeGetToken() {
+    try { return localStorage.getItem(HV_TOKEN_KEY) || ''; } catch (_) { return ''; }
+  }
+  function safeSetToken(tok) {
+    try { if (tok) localStorage.setItem(HV_TOKEN_KEY, tok); else localStorage.removeItem(HV_TOKEN_KEY); } catch (_) {}
+  }
+
+  function hvToast(text) {
+    const el = hvEl('hvCloudToast');
+    if (!el) return;
+    el.textContent = String(text || '');
+    el.classList.add('show');
+    if (hvC.toastTimer) clearTimeout(hvC.toastTimer);
+    hvC.toastTimer = setTimeout(() => { el.classList.remove('show'); }, 3200);
+  }
+
+  function playUiClick() {
+    try { Sound.play('ui', 0.7); } catch (_) {}
+  }
+
+  /** 将云端返回的 session（nickname / records / cleared）合并进本地存档：只保留最高成绩，已通关取并集 */
+  function mergeRemoteSession(sess) {
+    if (!sess || typeof sess !== 'object') return;
+    const recs = (sess.records && typeof sess.records === 'object') ? sess.records : {};
+    for (const k of Object.keys(recs)) {
+      const i = Number(k);
+      if (!Number.isInteger(i) || i < 0 || i >= LEVEL_NAMES.length) continue;
+      const r = recs[k];
+      if (!r || typeof r !== 'object') continue;
+      if (i < CHAPTER1_COUNT) {
+        if (typeof r.score !== 'number' || !isFinite(r.score)) continue;
+        const score = clamp(Math.round(r.score), 0, 100);
+        const hp = clamp(Math.round(Number(r.hp) || 0), 0, 100);
+        const time = Math.max(0, Math.round((Number(r.time) || 0) * 10) / 10);
+        const prev = bestScores[i];
+        if (!prev || typeof prev.score !== 'number' || score > prev.score) {
+          bestScores[i] = { score, hp, time };
+        }
+      } else {
+        if (typeof r.c2rt !== 'number' || !isFinite(r.c2rt)) continue;
+        const c2rt = Math.round(r.c2rt * 100) / 100;
+        const hp = Math.max(0, Math.round((Number(r.hp) || 0) * 100) / 100);
+        const time = Math.max(0, Math.round((Number(r.time) || 0) * 10) / 10);
+        const prev = bestScores[i];
+        if (!prev || typeof prev.c2rt !== 'number' || c2rt > prev.c2rt) {
+          bestScores[i] = { c2rt, hp, time };
+        }
+      }
+    }
+    if (Array.isArray(sess.cleared)) {
+      for (const n of sess.cleared) {
+        if (Number.isInteger(n) && n >= 0 && n < LEVEL_NAMES.length) clearedLevels.add(n);
+      }
+    }
+    saveBestScores();
+    saveClearedLevels();
+    try { refreshChapter(); } catch (_) {}
+    try { if (level) syncHud(); } catch (_) {}
+    updateCloudBadges();
+    renderMyCard();
+  }
+
+  function clearExpiredSession(msg) {
+    hvC.token = '';
+    hvC.nickname = '';
+    hvC.status = 'idle';
+    safeSetToken('');
+    updateCloudBadges();
+    if (hvC.modalOpen && hvC.view === 'board') {
+      setSyncLine(msg || '登录状态已过期，本次成绩已保存在本机；重新登录后可同步。');
+    }
+  }
+
+  function enqueueCloudJob(job) {
+    const run = () => job().catch(() => {});
+    const next = hvC.queue.then(run, run);
+    hvC.queue = next.then(() => {}, () => {});
+    return next;
+  }
+
+  function buildLocalRecordsPayload() {
+    const out = {};
+    for (let i = 0; i < LEVEL_NAMES.length; i++) {
+      const e = bestScores[i];
+      const isClr = clearedLevels.has(i);
+      if (i < CHAPTER1_COUNT && e && typeof e.score === 'number') {
+        out[String(i)] = { score: e.score, hp: e.hp, time: e.time, cleared: isClr };
+      } else if (i >= CHAPTER1_COUNT && e && typeof e.c2rt === 'number') {
+        out[String(i)] = { c2rt: e.c2rt, hp: e.hp, time: e.time, cleared: isClr };
+      }
+    }
+    return out;
+  }
+
+  /** 双向合并同步：本地合并云端最佳，再把合并后的全量本地最佳推回云端 */
+  async function syncAllNow(showFeedback) {
+    if (!hvC.token) return false;
+    if (hvC.syncingAll) return false;
+    hvC.syncingAll = true;
+    updateSyncBtnState();
+    updateSyncLineDefault('正在把本地成绩与云端合并…');
+    const myToken = hvC.token;
+    try {
+      const d = await hvRpc('hv_sync_save', {
+        p_token: myToken,
+        p_records: buildLocalRecordsPayload(),
+        p_cleared: Array.from(clearedLevels)
+      });
+      if (d && d.ok && d.session) {
+        if (hvC.token === myToken) {
+          mergeRemoteSession(d.session);
+          hvC.status = 'ok';
+          updateCloudBadges();
+          updateSyncLineDefault('已同步到云端 · 前八关成绩、解锁进度与 c2rt 均已保存（保留历史最高）');
+          if (showFeedback) hvToast('成绩与解锁进度已同步到云端');
+        }
+        return true;
+      }
+      if (d && d.code === 'NO_SESSION') {
+        clearExpiredSession();
+      } else {
+        updateSyncLineDefault('同步未成功：' + ((d && d.msg) || '请稍后重试'));
+      }
+    } catch (e) {
+      hvC.status = 'offline';
+      updateCloudBadges();
+      updateSyncLineDefault('网络连接失败，成绩已保存在本机，联网后可点「立即同步成绩」');
+    } finally {
+      hvC.syncingAll = false;
+      updateSyncBtnState();
+    }
+    return false;
+  }
+
+  function scheduleBackgroundSync() {
+    if (!hvC.token) return;
+    enqueueCloudJob(() => syncAllNow(false));
+  }
+
+  /** 原生 completeLevel() 之后调用：未登录只更新本地标签，登录则自动上传本关最佳成绩 */
+  function hvCloudOnLevelClear(idx) {
+    updateCloudBadges();
+    if (!hvC.token || idx < 0 || idx >= LEVEL_NAMES.length) return;
+    const myToken = hvC.token;
+    enqueueCloudJob(async () => {
+      if (hvC.token !== myToken) return;
+      const e = bestScores[idx];
+      if (!e) return;
+      try {
+        const isCh2 = idx >= CHAPTER1_COUNT;
+        const d = await hvRpc('hv_submit_level', {
+          p_token: myToken,
+          p_level_idx: idx,
+          p_score: isCh2 ? null : (Number(e.score) || 0),
+          p_c2rt: isCh2 ? (Number(e.c2rt) || 0) : null,
+          p_hp: Number(e.hp) || 0,
+          p_time: Number(e.time) || 0,
+          p_cleared: true
+        });
+        if (d && d.ok && d.session) {
+          mergeRemoteSession(d.session);
+          hvC.status = 'ok';
+          updateCloudBadges('本局成绩已同步云端');
+        } else if (d && d.code === 'NO_SESSION') {
+          clearExpiredSession('登录已过期，本关成绩已保存在本机，重新登录后可同步。');
+        }
+      } catch (_) {
+        hvC.status = 'offline';
+        updateCloudBadges();
+      }
+    });
+  }
+
+  /* ---------- 弹窗显隐与标签页切换 ---------- */
+  function openCloudModal() {
+    const modal = hvEl('hvCloudModal');
+    if (!modal) return;
+    playUiClick();
+    hvC.lastFocus = document.activeElement;
+    hvC.modalOpen = true;
+    modal.classList.add('show');
+    modal.setAttribute('aria-hidden', 'false');
+    if (hvC.token) {
+      showBoardView();
+      if (!hvC.boardLoaded) loadLeaderboard(hvC.boardTab);
+      else { renderBoardRows(); renderMyCard(); }
+    } else {
+      setAuthMode(hvC.mode || 'login');
+      showAuthView();
+      setAuthMsg('', false);
+      setTimeout(() => { try { hvEl('hvNameInput').focus({ preventScroll: true }); } catch (_) {} }, 60);
+    }
+  }
+
+  function closeCloudModal() {
+    const modal = hvEl('hvCloudModal');
+    if (!modal) return;
+    hvC.modalOpen = false;
+    modal.classList.remove('show');
+    modal.setAttribute('aria-hidden', 'true');
+    try { hvEl('hvPassInput').value = ''; hvEl('hvPass2Input').value = ''; } catch (_) {}
+    if (hvC.lastFocus && typeof hvC.lastFocus.focus === 'function') {
+      try { hvC.lastFocus.focus({ preventScroll: true }); } catch (_) {}
+    }
+  }
+
+  function showAuthView() {
+    hvC.view = 'auth';
+    hvEl('hvAuthPane').hidden = false;
+    hvEl('hvBoardPane').hidden = true;
+    hvEl('hvModalTitle').textContent = hvC.mode === 'register' ? '创建排行榜账号' : '登录账号';
+  }
+
+  function showBoardView() {
+    hvC.view = 'board';
+    hvEl('hvAuthPane').hidden = true;
+    hvEl('hvBoardPane').hidden = false;
+    hvEl('hvModalTitle').textContent = 'c2rt 排行榜';
+    updateCloudBadges();
+  }
+
+  function setAuthMode(mode) {
+    hvC.mode = mode === 'register' ? 'register' : 'login';
+    const isReg = hvC.mode === 'register';
+    hvEl('hvTabLogin').classList.toggle('is-on', !isReg);
+    hvEl('hvTabLogin').setAttribute('aria-selected', isReg ? 'false' : 'true');
+    hvEl('hvTabRegister').classList.toggle('is-on', isReg);
+    hvEl('hvTabRegister').setAttribute('aria-selected', isReg ? 'true' : 'false');
+    hvEl('hvConfirmWrap').hidden = !isReg;
+    hvEl('hvAuthHint').textContent = isReg
+      ? '输入一个没人用过的昵称，再设置并确认密码即可创建账号。创建后自动把本机成绩同步到云端！'
+      : '输入名称和密码登录。登录后，你的前八关成绩、解锁进度与第二章 c2rt 都会自动保存到云端。';
+    hvEl('hvAuthSubmit').textContent = isReg ? '创建账号并登录' : '登录并同步成绩';
+    if (hvC.modalOpen && hvC.view === 'auth') {
+      hvEl('hvModalTitle').textContent = isReg ? '创建排行榜账号' : '登录账号';
+    }
+    setAuthMsg('', false);
+    updateAuthBusy();
+  }
+
+  function setAuthMsg(text, isError) {
+    const box = hvEl('hvAuthMsg');
+    if (!box) return;
+    if (!text) { box.hidden = true; box.textContent = ''; return; }
+    box.hidden = false;
+    box.textContent = text;
+    box.classList.toggle('info', !isError);
+  }
+
+  function updateAuthBusy() {
+    const btn = hvEl('hvAuthSubmit');
+    if (!btn) return;
+    btn.disabled = !!hvC.pendingAuth;
+    if (hvC.pendingAuth) btn.textContent = hvC.mode === 'register' ? '正在创建账号…' : '正在登录…';
+    else btn.textContent = hvC.mode === 'register' ? '创建账号并登录' : '登录并同步成绩';
+  }
+
+  async function doAuthSubmit() {
+    if (hvC.pendingAuth) return;
+    const name = String(hvEl('hvNameInput').value || '').trim();
+    const pass = String(hvEl('hvPassInput').value || '');
+    const pass2 = String(hvEl('hvPass2Input').value || '');
+    if (name.length < 1 || name.length > 16) {
+      setAuthMsg('昵称长度需为 1～16 个字符哦', true); return;
+    }
+    if (pass.length < 4) {
+      setAuthMsg('密码至少需要 4 位，设一个简单好记的也可以', true); return;
+    }
+    if (hvC.mode === 'register' && pass !== pass2) {
+      setAuthMsg('两次输入的密码不一致，请再核对一下确认密码', true); return;
+    }
+
+    hvC.pendingAuth = true;
+    updateAuthBusy();
+    setAuthMsg(hvC.mode === 'register' ? '正在创建账号并合并本地成绩…' : '正在验证账号并拉取云端存档…', false);
+
+    try {
+      const d = await hvRpc(hvC.mode === 'register' ? 'hv_register' : 'hv_login', {
+        p_name: name, p_password: pass
+      });
+      if (d && d.ok && d.token && d.session) {
+        const isReg = hvC.mode === 'register';
+        hvC.token = d.token;
+        hvC.nickname = String(d.session.nickname || name);
+        hvC.status = 'ok';
+        safeSetToken(hvC.token);
+        try { hvEl('hvPassInput').value = ''; hvEl('hvPass2Input').value = ''; } catch (_) {}
+        mergeRemoteSession(d.session);
+        updateCloudBadges();
+        showBoardView();
+        setSyncLine('已登录 · 正在把本机成绩与云端合并同步…');
+        enqueueCloudJob(async () => {
+          await syncAllNow(false);
+        });
+        hvToast(isReg ? ('账号创建成功，欢迎 ' + hvC.nickname) : ('欢迎回来，' + hvC.nickname));
+      } else {
+        setAuthMsg((d && d.msg) || '操作失败，请稍后再试', true);
+      }
+    } catch (e) {
+      setAuthMsg(e && e.message ? e.message : '网络连接失败，请稍后再试', true);
+    } finally {
+      hvC.pendingAuth = false;
+      updateAuthBusy();
+    }
+  }
+
+  async function doLogout() {
+    playUiClick();
+    const tok = hvC.token;
+    if (tok) {
+      try { await hvRpc('hv_logout', { p_token: tok }); } catch (_) {}
+    }
+    hvC.token = '';
+    hvC.nickname = '';
+    hvC.status = 'idle';
+    safeSetToken('');
+    updateCloudBadges();
+    hvToast('已退出登录，本机成绩已保留');
+    if (hvC.modalOpen) {
+      setAuthMode('login');
+      showAuthView();
+      setAuthMsg('已退出当前账号，本机成绩不会丢失；想换账号或重新登录都可以在这里操作。', false);
+    }
+  }
+
+  async function restoreCloudSession() {
+    const saved = safeGetToken();
+    if (!saved) { updateCloudBadges(); return; }
+    hvC.token = saved;
+    hvC.status = 'restoring';
+    updateCloudBadges();
+    try {
+      const d = await hvRpc('hv_session_info', { p_token: saved });
+      if (d && d.ok && d.session) {
+        hvC.nickname = String(d.session.nickname || '');
+        hvC.status = 'ok';
+        mergeRemoteSession(d.session);
+        updateCloudBadges();
+        // 把本机可能新增的本地成绩也合并上去
+        scheduleBackgroundSync();
+      } else {
+        clearExpiredSession();
+      }
+    } catch (_) {
+      hvC.status = 'offline';
+      updateCloudBadges();
+    }
+  }
+
+  /* ---------- 状态标签与同步文案 ---------- */
+  function updateSyncLineDefault(text) {
+    const el = hvEl('hvSyncLine');
+    if (el) el.textContent = text || defaultSyncLineText();
+  }
+
+  function setSyncLine(text) {
+    const el = hvEl('hvSyncLine');
+    if (el) el.textContent = text;
+  }
+
+  function defaultSyncLineText() {
+    if (!hvC.token) return '未登录：现在只是浏览公共榜单。登录后，前八关成绩、解锁进度与 c2rt 会自动保存到云端。';
+    if (hvC.status === 'offline') return '云端连接中断：成绩先保存在本机，联网后点「立即同步成绩」即可合并上传。';
+    return '云端自动同步已开启 · 通关第二章即可刷新榜上最佳 c2rt';
+  }
+
+  function updateSyncBtnState() {
+    const btn = hvEl('hvSyncNowBtn');
+    if (!btn) return;
+    btn.disabled = hvC.syncingAll || !hvC.token;
+    btn.textContent = hvC.syncingAll ? '同步中…' : '立即同步成绩';
+  }
+
+  function updateCloudBadges(statusOverride) {
+    const logged = !!hvC.token && !!hvC.nickname;
+    const dot = hvEl('hvAcctDot');
+    if (dot) dot.classList.toggle('on', logged);
+    const homeNote = hvEl('homeCloudNote');
+    if (homeNote) {
+      if (hvC.status === 'restoring') homeNote.textContent = '云端账号：正在恢复登录状态…';
+      else if (logged) homeNote.textContent = '云端账号：' + hvC.nickname + ' · 成绩与解锁进度自动同步';
+      else if (hvC.status === 'offline') homeNote.textContent = '云端排行榜：离线中（成绩保存在本机，点「排行榜」重试登录）';
+      else homeNote.textContent = '云端排行榜：未登录也可畅玩，登录后成绩自动同步';
+    }
+    const chip = hvEl('chapterCloudChip');
+    if (chip) {
+      chip.classList.toggle('is-on', logged && hvC.status !== 'offline');
+      chip.textContent = hvC.status === 'restoring' ? '云存档连接中…'
+        : (logged ? (hvC.status === 'offline' ? '云端离线 · ' + hvC.nickname : '云端已同步 · ' + hvC.nickname)
+          : (statusOverride || '云同步未开启'));
+    }
+    const lbl = hvEl('hvAcctLabel');
+    if (lbl) lbl.textContent = logged ? ('已登录：' + hvC.nickname) : (hvC.token ? '账号恢复中…' : '未登录 · 正在浏览公共榜单');
+    const syncBtn = hvEl('hvSyncNowBtn');
+    const logoutBtn = hvEl('hvLogoutBtn');
+    const switchBtn = hvEl('hvSwitchAcctBtn');
+    const backBtn = hvEl('hvBackAuthBtn');
+    if (syncBtn) syncBtn.hidden = !hvC.token;
+    if (logoutBtn) logoutBtn.hidden = !hvC.token;
+    if (switchBtn) { switchBtn.hidden = !!hvC.token; switchBtn.textContent = '登录 / 创建账号'; }
+    if (backBtn) backBtn.hidden = !!hvC.token;
+    updateSyncBtnState();
+    updateSyncLineDefault(statusOverride || defaultSyncLineText());
+  }
+
+  /* ---------- 排行榜加载与渲染（昵称一律 textContent 防注入） ---------- */
+  function boardSubtitle(tab) {
+    if (tab === -1) return '第二章总榜（三关最佳 c2rt 之和）';
+    const meta = LEVEL_META[tab] || { name: LEVEL_NAMES[tab] || '' };
+    return '第 ' + (tab + 1) + ' 关 · ' + meta.name;
+  }
+
+  async function loadLeaderboard(tab) {
+    if (![-1, 8, 9, 10].includes(tab)) tab = -1;
+    hvC.boardTab = tab;
+    hvC.boardLoaded = false;
+    const seq = ++hvC.boardSeq;
+    const tabsWrap = hvEl('hvBoardTabs');
+    if (tabsWrap) {
+      const btns = tabsWrap.querySelectorAll('.hv-btab');
+      for (const b of btns) {
+        const on = Number(b.getAttribute('data-btab')) === tab;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      }
+    }
+    hvEl('hvHeadVal').textContent = tab === -1 ? 'c2rt 总和' : '最佳 c2rt';
+    hvEl('hvHeadDetail').textContent = tab === -1 ? '已通关关卡' : '血量 / 用时';
+    hvEl('hvBoardMeta').textContent = boardSubtitle(tab) + ' · 正在加载…';
+
+    const list = hvEl('hvBoardList');
+    list.textContent = '';
+    const loading = document.createElement('div');
+    loading.className = 'hv-board-empty';
+    loading.textContent = '正在从云端拉取最新排名…';
+    list.appendChild(loading);
+
+    try {
+      const d = await hvRpc('hv_leaderboard', { p_level_idx: tab, p_limit: 50 });
+      if (seq !== hvC.boardSeq) return;
+      if (d && d.ok) {
+        hvC.boardRows = Array.isArray(d.rows) ? d.rows : [];
+        hvC.boardTotal = Number(d.total) || 0;
+        hvC.boardLoaded = true;
+        hvC.boardError = '';
+        hvC.boardStamp = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+        renderBoardRows();
+        renderMyCard();
+      } else {
+        throw new Error((d && d.msg) || '加载失败');
+      }
+    } catch (e) {
+      if (seq !== hvC.boardSeq) return;
+      hvC.boardLoaded = false;
+      list.textContent = '';
+      const errBox = document.createElement('div');
+      errBox.className = 'hv-board-empty';
+      errBox.textContent = '暂时拉不到榜单：' + (e && e.message ? e.message : '网络错误') + '（可点上方「刷新」重试）';
+      list.appendChild(errBox);
+      hvEl('hvBoardMeta').textContent = boardSubtitle(tab);
+    }
+  }
+
+  function renderBoardRows() {
+    const list = hvEl('hvBoardList');
+    if (!list || hvC.view !== 'board') return;
+    const tab = hvC.boardTab;
+    const rows = Array.isArray(hvC.boardRows) ? hvC.boardRows : [];
+    hvEl('hvBoardMeta').textContent = boardSubtitle(tab) + ' · 共 ' + hvC.boardTotal + ' 位玩家上榜' + (hvC.boardStamp ? ' · 更新于 ' + hvC.boardStamp : '');
+    list.textContent = '';
+
+    if (!rows.length) {
+      const empty = document.createElement('div');
+      empty.className = 'hv-board-empty';
+      empty.textContent = tab === -1
+        ? '总榜还没有成绩——通关第二章任意关卡，就能成为第一批登榜高手！'
+        : boardSubtitle(tab) + ' 还没有人上榜，第一名虚位以待！';
+      list.appendChild(empty);
+      return;
+    }
+
+    const myKey = hvC.nickname ? String(hvC.nickname).toLowerCase() : '';
+    for (const r of rows) {
+      const rowEl = document.createElement('div');
+      rowEl.className = 'hv-brow';
+      const isMe = !!myKey && String(r.nickname || '').toLowerCase() === myKey;
+      if (isMe) rowEl.classList.add('is-me');
+
+      const rkWrap = document.createElement('div');
+      const rk = document.createElement('span');
+      const rankNum = Number(r.rank) || 0;
+      rk.className = 'hv-rank' + (rankNum === 1 ? ' r1' : rankNum === 2 ? ' r2' : rankNum === 3 ? ' r3' : '');
+      rk.textContent = String(rankNum || '--');
+      rkWrap.appendChild(rk);
+
+      const nameEl = document.createElement('div');
+      nameEl.className = 'hv-bname';
+      const nameText = document.createElement('span');
+      nameText.textContent = String(r.nickname || '神秘玩家');
+      nameText.style.overflow = 'hidden';
+      nameText.style.textOverflow = 'ellipsis';
+      nameEl.appendChild(nameText);
+      if (isMe) {
+        const tag = document.createElement('span');
+        tag.className = 'hv-me-tag';
+        tag.textContent = '我';
+        nameEl.appendChild(tag);
+      }
+
+      const valEl = document.createElement('div');
+      valEl.className = 'hv-bval';
+      const cv = Number(r.c2rt);
+      valEl.textContent = isFinite(cv) ? cv.toFixed(2) : '--';
+
+      const detEl = document.createElement('div');
+      detEl.className = 'hv-bdetail';
+      if (tab === -1) {
+        detEl.textContent = (Number(r.played) || 0) + ' / 3 关';
+      } else {
+        const hpTxt = formatHp(Number(r.hp) || 0);
+        const tTxt = formatTime(Number(r.time) || 0);
+        detEl.textContent = hpTxt + ' / ' + tTxt;
+      }
+
+      rowEl.appendChild(rkWrap);
+      rowEl.appendChild(nameEl);
+      rowEl.appendChild(valEl);
+      rowEl.appendChild(detEl);
+      list.appendChild(rowEl);
+    }
+  }
+
+  function renderMyCard() {
+    const card = hvEl('hvMyCard');
+    if (!card || hvC.view !== 'board') return;
+    card.textContent = '';
+    const tab = hvC.boardTab;
+    const myKey = hvC.nickname ? String(hvC.nickname).toLowerCase() : '';
+    const found = myKey ? (hvC.boardRows || []).find(r => String(r.nickname || '').toLowerCase() === myKey) : null;
+    const rankPart = found ? (' · 当前榜单第 ' + Number(found.rank) + ' 名') : '';
+
+    const span = document.createElement('span');
+    if (tab === -1) {
+      let sum = 0, played = 0;
+      for (let i = CHAPTER1_COUNT; i < LEVEL_NAMES.length; i++) {
+        const e = bestScores[i];
+        if (e && typeof e.c2rt === 'number') { sum += e.c2rt; played++; }
+      }
+      sum = Math.round(sum * 100) / 100;
+      span.textContent = '我的本地记录：已通关 ' + played + ' / 3 关' +
+        (played > 0 ? ' · 最佳 c2rt 合计 ' + sum.toFixed(2) : '') + rankPart;
+    } else {
+      const e = bestScores[tab];
+      if (e && typeof e.c2rt === 'number') {
+        span.textContent = '我的最佳 c2rt：' + Number(e.c2rt).toFixed(2) +
+          '（血量 ' + formatHp(Number(e.hp) || 0) + ' · 用时 ' + formatTime(Number(e.time) || 0) + '）' + rankPart;
+      } else {
+        span.textContent = '我在这关还没有最佳 c2rt 记录，去通关试试！' + rankPart;
+      }
+    }
+    card.appendChild(span);
+
+    if (!hvC.token) {
+      const tip = document.createElement('div');
+      tip.style.marginTop = '4px';
+      tip.style.color = 'var(--muted)';
+      tip.style.fontSize = '11.5px';
+      tip.textContent = '提示：登录并通关后，你的成绩会自动上传到这张榜单。';
+      card.appendChild(tip);
+    }
+  }
+
+  /* ---------- 事件绑定（弹窗打开时捕获阶段隔离游戏键盘） ---------- */
+  function bindCloudEvents() {
+    const on = (id, ev, fn) => { const el = hvEl(id); if (el) el.addEventListener(ev, fn); };
+
+    on('homeLeaderboardBtn', 'click', openCloudModal);
+    on('chapterLeaderboardBtn', 'click', openCloudModal);
+    on('chapterCloudChip', 'click', openCloudModal);
+    on('hvModalClose', 'click', closeCloudModal);
+
+    const modal = hvEl('hvCloudModal');
+    if (modal) modal.addEventListener('pointerdown', (e) => { if (e.target === modal) closeCloudModal(); });
+
+    on('hvTabLogin', 'click', () => { playUiClick(); setAuthMode('login'); });
+    on('hvTabRegister', 'click', () => { playUiClick(); setAuthMode('register'); });
+    on('hvAuthSubmit', 'click', () => { playUiClick(); doAuthSubmit(); });
+
+    for (const id of ['hvNameInput', 'hvPassInput', 'hvPass2Input']) {
+      const el = hvEl(id);
+      if (el) el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!hvC.pendingAuth) doAuthSubmit();
+        }
+      });
+    }
+
+    on('hvPeekBtn', 'click', () => {
+      playUiClick();
+      showBoardView();
+      if (!hvC.boardLoaded) loadLeaderboard(hvC.boardTab);
+      else { renderBoardRows(); renderMyCard(); }
+    });
+    on('hvBackAuthBtn', 'click', () => { playUiClick(); setAuthMode(hvC.mode || 'login'); showAuthView(); });
+    on('hvSwitchAcctBtn', 'click', () => { playUiClick(); setAuthMode('login'); showAuthView(); });
+    on('hvLogoutBtn', 'click', doLogout);
+    on('hvBoardRefresh', 'click', () => { playUiClick(); loadLeaderboard(hvC.boardTab); });
+
+    on('hvSyncNowBtn', 'click', () => {
+      playUiClick();
+      if (hvC.syncingAll || !hvC.token) return;
+      enqueueCloudJob(() => syncAllNow(true));
+    });
+
+    const tabsWrap = hvEl('hvBoardTabs');
+    if (tabsWrap) {
+      tabsWrap.addEventListener('click', (e) => {
+        const btn = e.target && e.target.closest ? e.target.closest('.hv-btab') : null;
+        if (!btn) return;
+        playUiClick();
+        loadLeaderboard(Number(btn.getAttribute('data-btab')));
+      });
+    }
+
+    // 捕获阶段拦截：弹窗打开时任何按键都不会触发游戏快捷键 / 角色移动，Esc 关闭本弹窗
+    window.addEventListener('keydown', (e) => {
+      if (!hvC.modalOpen) return;
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      if (e.code === 'Escape') { e.preventDefault(); closeCloudModal(); }
+    }, true);
+    window.addEventListener('keyup', (e) => {
+      if (!hvC.modalOpen) return;
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+    }, true);
+  }
+
+  function initCloudFeature() {
+    setAuthMode('login');
+    bindCloudEvents();
+    updateCloudBadges();
+    restoreCloudSession();
+
+    // 供调试与自动化测试读取内部状态（只读）
+    window.__HVPerfFix = 'v1.10.1';
+  window.__HVPerf = { get scale() { return perfDynScale; }, get dpr() { return dpr; }, get canvas() { return cv.width + 'x' + cv.height; }, get wf() { return Object.assign({}, winFrame); }, get pl() { return player ? { x: player.x, y: player.y, camX: camX, camY: camY, s: level ? level.scale : 1 } : null; }, get st() { return state; } };
+  window.__HVCloud = {
+      isModalOpen: () => hvC.modalOpen,
+      state: () => ({
+        loggedIn: !!hvC.token, nickname: hvC.nickname, status: hvC.status, view: hvC.view, mode: hvC.mode,
+        boardTab: hvC.boardTab, boardLoaded: hvC.boardLoaded, boardRows: hvC.boardRows.slice(),
+        records: JSON.parse(JSON.stringify(bestScores)), cleared: Array.from(clearedLevels).sort((a, b) => a - b),
+        sdkMissing: hvC.sdkMissing
+      }),
+      refreshBoard: () => loadLeaderboard(hvC.boardTab)
+    };
+  }
+
   init();
+  initCloudFeature();
 
   // Service Worker：只在 http/https 下注册并缓存；本地 file:// 双击打开时跳过，不会报错
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
